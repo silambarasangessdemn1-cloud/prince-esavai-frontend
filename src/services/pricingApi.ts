@@ -19,6 +19,8 @@ export const DEFAULT_SERVICE_PRICES: Record<string, number> = {
   'dob-correction': 60,
   'address-correction': 60,
   'photo-change': 60,
+  'ration-correction-all': 60,
+  'smartcard-corrections': 60,
   'smartcard-number-missing': 50,
   'ration-qr-code': 40,
   'smartcard-pdf-green': 50,

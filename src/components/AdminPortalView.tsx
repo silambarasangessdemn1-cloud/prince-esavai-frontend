@@ -1671,12 +1671,12 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                     onChange={(e) => setAdminStatus(e.target.value)}
                     className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-xs sm:text-sm font-bold bg-white text-slate-800 outline-none focus:border-emerald-500"
                   >
-                    <option value="Submitted">Submitted (Queued)</option>
-                    <option value="Under Review">Under Review (Agent Assigned)</option>
-                    <option value="In Progress">In Progress (Processing in UIDAI)</option>
-                    <option value="Pending Docs">Pending Docs (Waiting for user documents)</option>
-                    <option value="Resolved">Resolved (Success / Completed)</option>
-                    <option value="Rejected">Rejected (Ineligible / Wrong details)</option>
+                    <option value="Submitted">Submitted (New)</option>
+                    <option value="Under Review">Under Review</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Pending Docs">Pending Documents</option>
+                    <option value="Resolved">Completed / Approved</option>
+                    <option value="Rejected">Rejected</option>
                     <option value="Closed">Closed</option>
                   </select>
                 </div>

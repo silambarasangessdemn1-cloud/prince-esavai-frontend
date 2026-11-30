@@ -19,6 +19,7 @@ import {
   MapPin,
   Image as ImageIcon,
   FileCheck,
+  Calendar,
 } from 'lucide-react';
 import { ServiceIcon } from './ServiceIcon';
 import { useApp } from '../context/AppContext';
@@ -44,6 +45,7 @@ export type RationFormType =
   | 'dob_correction'
   | 'address_correction'
   | 'photo_change'
+  | 'correction_unified'
   | 'number_missing'
   | 'smartcard_qr'
   | 'green_card'
@@ -136,56 +138,17 @@ const RATION_SERVICES: RationServiceCard[] = [
     formType: 'mobile_link',
   },
   {
-    id: 'name-correction',
-    name: 'NAME CORRECTION (பெயர் திருத்தம்)',
-    tamilSubtitle: 'பெயர் திருத்தம்',
-    actionLabel: 'CORRECT NAME',
+    id: 'smartcard-corrections',
+    name: 'NAME, DOB, ADDRESS CORRECTION & PHOTO CHANGE (திருத்தங்கள் & புகைப்படம் மாற்றம்)',
+    tamilSubtitle: 'பெயர், பிறந்த தேதி, முகவரி திருத்தம் & புகைப்படம் மாற்றம்',
+    actionLabel: 'APPLY CORRECTION',
     category: 'corrections',
     iconType: 'leaf-ration',
     cornerColor: 'green',
     actionColor: 'green',
-    backendServiceType: 'Smart Card Name Correction',
-    defaultDescription: 'Spelling or clerical error modification in family member name.',
-    formType: 'name_correction',
-  },
-  {
-    id: 'dob-correction',
-    name: 'DOB CORRECTION (பிறந்த தேதி திருத்தம்)',
-    tamilSubtitle: 'பிறந்த தேதி திருத்தம்',
-    actionLabel: 'CORRECT DOB',
-    category: 'corrections',
-    iconType: 'leaf-ration',
-    cornerColor: 'green',
-    actionColor: 'green',
-    backendServiceType: 'Smart Card DOB Correction',
-    defaultDescription: 'Correction of date of birth or name particulars in smart card.',
-    formType: 'dob_correction',
-  },
-  {
-    id: 'address-correction',
-    name: 'ADDRESS CORRECTION (முகவரி திருத்தம்)',
-    tamilSubtitle: 'முகவரி திருத்தம்',
-    actionLabel: 'CORRECT ADDRESS',
-    category: 'corrections',
-    iconType: 'smartcard',
-    cornerColor: 'green',
-    actionColor: 'green',
-    backendServiceType: 'Smart Card Address Correction',
-    defaultDescription: 'Minor door number or street spelling correction in existing address.',
-    formType: 'address_correction',
-  },
-  {
-    id: 'photo-change',
-    name: 'PHOTO CHANGE (புகைப்படம் மாற்றம்)',
-    tamilSubtitle: 'புகைப்படம் மாற்றம்',
-    actionLabel: 'CHANGE PHOTO',
-    category: 'corrections',
-    iconType: 'leaf-ration',
-    cornerColor: 'green',
-    actionColor: 'green',
-    backendServiceType: 'Smart Card Photo Change',
-    defaultDescription: 'Update head of family photograph printed on digital smart card.',
-    formType: 'photo_change',
+    backendServiceType: 'Smart Card Name / DOB / Address Correction & Photo Change',
+    defaultDescription: 'Single unified form for Smart Card Name Correction, DOB Correction, Address Correction, and Photo Change.',
+    formType: 'correction_unified',
   },
   {
     id: 'smartcard-number-missing',
@@ -372,6 +335,19 @@ export const RationServicesView: React.FC = () => {
   const [selectedService, setSelectedService] = useState<RationServiceCard | null>(null);
   const [inspectRequest, setInspectRequest] = useState<RationRequest | null>(null);
 
+  // Selected correction categories in unified form:
+  const [selectedCorrections, setSelectedCorrections] = useState<{
+    name: boolean;
+    dob: boolean;
+    address: boolean;
+    photo: boolean;
+  }>({
+    name: true,
+    dob: false,
+    address: false,
+    photo: false,
+  });
+
   // Form Fields State (Strictly for given content per form)
   const [formData, setFormData] = useState({
     aadhaarNumber: '',
@@ -382,6 +358,8 @@ export const RationServicesView: React.FC = () => {
     newPhone: '',
     oldName: '',
     newName: '',
+    oldDob: '',
+    newDob: '',
   });
 
   // Uploaded Files State
@@ -477,8 +455,22 @@ export const RationServicesView: React.FC = () => {
       newPhone: '',
       oldName: '',
       newName: '',
+      oldDob: '',
+      newDob: '',
     });
     setUploadedFiles({});
+
+    if (service.formType === 'correction_unified') {
+      setSelectedCorrections({ name: true, dob: false, address: false, photo: false });
+    } else if (service.formType === 'name_correction') {
+      setSelectedCorrections({ name: true, dob: false, address: false, photo: false });
+    } else if (service.formType === 'dob_correction') {
+      setSelectedCorrections({ name: false, dob: true, address: false, photo: false });
+    } else if (service.formType === 'address_correction') {
+      setSelectedCorrections({ name: false, dob: false, address: true, photo: false });
+    } else if (service.formType === 'photo_change') {
+      setSelectedCorrections({ name: false, dob: false, address: false, photo: true });
+    }
   };
 
   // Form Submit Handler
@@ -509,6 +501,7 @@ export const RationServicesView: React.FC = () => {
         'dob_correction',
         'address_correction',
         'photo_change',
+        'correction_unified',
         'smartcard_qr',
         'green_card',
         'name_transfer',
@@ -527,13 +520,16 @@ export const RationServicesView: React.FC = () => {
     }
 
     // 4. New Photo
-    if (ft === 'photo_change' && !uploadedFiles.newPhoto) {
+    if (
+      (ft === 'photo_change' || (ft === 'correction_unified' && selectedCorrections.photo)) &&
+      !uploadedFiles.newPhoto
+    ) {
       errors.newPhoto = 'புதிய புகைப்படம் பதிவேற்றம் செய்க (New Photo is required).';
     }
 
     // 5. E Card
     if (
-      ['name_correction', 'dob_correction', 'address_correction', 'photo_change', 'smartcard_qr', 'green_card'].includes(ft) &&
+      ['name_correction', 'dob_correction', 'address_correction', 'photo_change', 'correction_unified', 'smartcard_qr', 'green_card'].includes(ft) &&
       !uploadedFiles.eCardFile
     ) {
       errors.eCardFile = 'E Card ஆவணம் பதிவேற்றம் செய்க (E Card is required).';
@@ -585,13 +581,55 @@ export const RationServicesView: React.FC = () => {
       errors.fullAddress = 'திருத்தப்பட வேண்டிய முழு முகவரி தேவை (Full Address Type is required).';
     }
 
-    // 11. Old Name / New Name
+    // 11. Old Name / New Name (for individual legacy forms)
     if (['name_correction', 'dob_correction'].includes(ft)) {
       if (!formData.oldName.trim()) {
         errors.oldName = 'Old Name பழைய விவரம் தேவை (Old Name is required).';
       }
       if (!formData.newName.trim()) {
         errors.newName = 'New Name புதிய திருத்த விவரம் தேவை (New Name is required).';
+      }
+    }
+
+    // 12. Unified Correction Form Validation
+    if (ft === 'correction_unified') {
+      const hasAnySelected =
+        selectedCorrections.name ||
+        selectedCorrections.dob ||
+        selectedCorrections.address ||
+        selectedCorrections.photo;
+      if (!hasAnySelected) {
+        errors.corrections = 'குறைந்தது ஒரு திருத்த வகையையாவது தேர்ந்தெடுக்கவும் (Please select at least one correction type).';
+      }
+
+      if (selectedCorrections.name) {
+        if (!formData.oldName.trim()) {
+          errors.oldName = 'Old Name பழைய பெயர் தேவை (Old Name is required).';
+        }
+        if (!formData.newName.trim()) {
+          errors.newName = 'New Name புதிய திருத்தப் பெயர் தேவை (New Name is required).';
+        }
+      }
+
+      if (selectedCorrections.dob) {
+        if (!formData.oldDob.trim()) {
+          errors.oldDob = 'பழைய பிறந்த தேதி தேவை (Old Date of Birth is required).';
+        }
+        if (!formData.newDob.trim()) {
+          errors.newDob = 'புதிய திருத்தப்பட்ட பிறந்த தேதி தேவை (New Date of Birth is required).';
+        }
+      }
+
+      if (selectedCorrections.address) {
+        if (!formData.fullAddress.trim()) {
+          errors.fullAddress = 'முழு முகவரி விவரங்கள் தேவை (Full Corrected Address is required).';
+        }
+      }
+
+      if (selectedCorrections.photo) {
+        if (!uploadedFiles.newPhoto) {
+          errors.newPhoto = 'புதிய புகைப்படம் பதிவேற்றம் செய்க (New Passport Photo is required).';
+        }
       }
     }
 
@@ -638,12 +676,43 @@ export const RationServicesView: React.FC = () => {
         if (uploadedFiles.passportPhoto) {
           documentsList.push({ name: 'Passport Size Photo', url: uploadedFiles.passportPhoto.dataUrl });
         }
-        if (uploadedFiles.newPhoto) {
-          documentsList.push({ name: 'New Photo', url: uploadedFiles.newPhoto.dataUrl });
+        if (
+          uploadedFiles.newPhoto &&
+          (ft === 'photo_change' || (ft === 'correction_unified' && selectedCorrections.photo))
+        ) {
+          documentsList.push({ name: 'New Passport Photo', url: uploadedFiles.newPhoto.dataUrl });
         }
         if (uploadedFiles.eCardFile) {
           documentsList.push({ name: 'E Card Document', url: uploadedFiles.eCardFile.dataUrl });
         }
+
+        const correctionSummary: string[] = [];
+        if (ft === 'correction_unified') {
+          if (selectedCorrections.name) {
+            correctionSummary.push(`Name Correction: [Old: ${formData.oldName} -> New: ${formData.newName}]`);
+          }
+          if (selectedCorrections.dob) {
+            correctionSummary.push(`DOB Correction: [Old: ${formData.oldDob} -> New: ${formData.newDob}]`);
+          }
+          if (selectedCorrections.address) {
+            correctionSummary.push(`Address Correction: [${formData.fullAddress}]`);
+          }
+          if (selectedCorrections.photo) {
+            correctionSummary.push(`Photo Change: [New Photo Attached]`);
+          }
+        }
+
+        const correctionDetailsStr =
+          correctionSummary.length > 0
+            ? correctionSummary.join(' | ')
+            : [
+                formData.oldName ? `Old: ${formData.oldName}` : '',
+                formData.newName ? `New: ${formData.newName}` : '',
+                formData.fullAddress ? `Address: ${formData.fullAddress}` : '',
+                formData.newPhone ? `New Phone: ${formData.newPhone}` : '',
+              ]
+                .filter(Boolean)
+                .join(' | ');
 
         // Immediately add to local & history storage
         addApplication({
@@ -656,6 +725,7 @@ export const RationServicesView: React.FC = () => {
           walletType: 'payments',
           details: {
             ...formData,
+            selectedCorrections: ft === 'correction_unified' ? selectedCorrections : undefined,
             ticketNumber: ticketNum,
             serviceType: selectedService.backendServiceType,
             formType: selectedService.formType,
@@ -683,12 +753,7 @@ export const RationServicesView: React.FC = () => {
             aadhaarNumber: formData.aadhaarNumber.replace(/\D/g, ''),
             fpsCode: formData.shopCode.trim(),
             newAddress: formData.fullAddress.trim(),
-            correctionDetails: [
-              formData.oldName ? `Old: ${formData.oldName}` : '',
-              formData.newName ? `New: ${formData.newName}` : '',
-              formData.fullAddress ? `Address: ${formData.fullAddress}` : '',
-              formData.newPhone ? `New Phone: ${formData.newPhone}` : '',
-            ].filter(Boolean).join(' | '),
+            correctionDetails: correctionDetailsStr,
             remarksOrNotes: `Submitted from Ration Services Portal. Service: ${selectedService.name}`,
             documents: documentsList,
             priority: 'Medium',
@@ -1333,6 +1398,7 @@ export const RationServicesView: React.FC = () => {
                         'dob_correction',
                         'address_correction',
                         'photo_change',
+                        'correction_unified',
                         'smartcard_qr',
                         'green_card',
                         'name_transfer',
@@ -1369,11 +1435,12 @@ export const RationServicesView: React.FC = () => {
                         />
                       )}
 
-                      {/* 4. New Photo (for photo change) */}
-                      {selectedService.formType === 'photo_change' && (
+                      {/* 4. New Photo (for photo change or unified form with photo selected) */}
+                      {(selectedService.formType === 'photo_change' ||
+                        (selectedService.formType === 'correction_unified' && selectedCorrections.photo)) && (
                         <FileUploadField
-                          label="New Photo"
-                          tamilLabel="புதிய புகைப்படம்"
+                          label="New Passport Photo"
+                          tamilLabel="புதிய புகைப்படம் (தலைவர்)"
                           file={uploadedFiles.newPhoto}
                           onChange={(doc) => {
                             setUploadedFiles({ ...uploadedFiles, newPhoto: doc });
@@ -1392,6 +1459,7 @@ export const RationServicesView: React.FC = () => {
                         'dob_correction',
                         'address_correction',
                         'photo_change',
+                        'correction_unified',
                         'smartcard_qr',
                         'green_card',
                       ].includes(selectedService.formType) && (
@@ -1414,51 +1482,265 @@ export const RationServicesView: React.FC = () => {
 
                   {/* ── TEXT INPUTS SECTION (Strictly per form requirements) ── */}
                   <div className="space-y-3">
-                    {/* Old Name & New Name (for Name & DOB corrections) */}
-                    {['name_correction', 'dob_correction'].includes(selectedService.formType) && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 mb-1">
-                            Old Name (பழைய பெயர் / விவரம்) <span className="text-red-500">*</span>
-                          </label>
-                          <div className="relative">
-                            <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                            <input
-                              type="text"
-                              value={formData.oldName}
-                              onChange={(e) => {
-                                setFormData({ ...formData, oldName: e.target.value });
-                                setFieldErrors({ ...fieldErrors, oldName: '' });
-                              }}
-                              placeholder="Existing Name as in Smart Card"
-                              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-none"
-                            />
+                    {/* ── UNIFIED CORRECTION SELECTOR ── */}
+                    {selectedService.formType === 'correction_unified' && (
+                      <div className="p-3.5 bg-gradient-to-br from-emerald-50/90 to-teal-50/70 border-2 border-emerald-300 rounded-xl space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <span className="text-xs font-black text-emerald-950 uppercase tracking-wide block">
+                              Select Corrections Needed / தேவைப்படும் திருத்தங்கள் <span className="text-red-500">*</span>
+                            </span>
+                            <span className="text-[11px] text-emerald-800">
+                              You can select one or multiple corrections to update in a single application
+                            </span>
                           </div>
-                          {fieldErrors.oldName && (
-                            <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.oldName}</p>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const allSelected =
+                                selectedCorrections.name &&
+                                selectedCorrections.dob &&
+                                selectedCorrections.address &&
+                                selectedCorrections.photo;
+                              setSelectedCorrections({
+                                name: !allSelected,
+                                dob: !allSelected,
+                                address: !allSelected,
+                                photo: !allSelected,
+                              });
+                              setFieldErrors({ ...fieldErrors, corrections: '' });
+                            }}
+                            className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 underline cursor-pointer"
+                          >
+                            {selectedCorrections.name &&
+                            selectedCorrections.dob &&
+                            selectedCorrections.address &&
+                            selectedCorrections.photo
+                              ? 'Deselect All'
+                              : 'Select All 4'}
+                          </button>
                         </div>
 
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 mb-1">
-                            New Name (புதிய திருத்தப்பட்ட பெயர்) <span className="text-red-500">*</span>
-                          </label>
-                          <div className="relative">
-                            <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                            <input
-                              type="text"
-                              value={formData.newName}
-                              onChange={(e) => {
-                                setFormData({ ...formData, newName: e.target.value });
-                                setFieldErrors({ ...fieldErrors, newName: '' });
-                              }}
-                              placeholder="New / Corrected Name to update"
-                              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-none"
-                            />
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          {/* 1. Name Correction */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedCorrections((prev) => ({ ...prev, name: !prev.name }));
+                              setFieldErrors({ ...fieldErrors, corrections: '' });
+                            }}
+                            className={`p-2.5 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+                              selectedCorrections.name
+                                ? 'border-emerald-600 bg-white text-emerald-950 shadow-xs ring-1 ring-emerald-500'
+                                : 'border-slate-200 bg-white/70 text-slate-600 hover:border-slate-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-1">
+                              <User className={`w-4 h-4 ${selectedCorrections.name ? 'text-emerald-700' : 'text-slate-400'}`} />
+                              <input
+                                type="checkbox"
+                                checked={selectedCorrections.name}
+                                onChange={() => {}}
+                                className="w-4 h-4 accent-emerald-600 rounded cursor-pointer pointer-events-none"
+                              />
+                            </div>
+                            <div className="font-bold text-xs">Name</div>
+                            <div className="text-[10px] text-slate-500">பெயர் திருத்தம்</div>
+                          </button>
+
+                          {/* 2. DOB Correction */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedCorrections((prev) => ({ ...prev, dob: !prev.dob }));
+                              setFieldErrors({ ...fieldErrors, corrections: '' });
+                            }}
+                            className={`p-2.5 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+                              selectedCorrections.dob
+                                ? 'border-emerald-600 bg-white text-emerald-950 shadow-xs ring-1 ring-emerald-500'
+                                : 'border-slate-200 bg-white/70 text-slate-600 hover:border-slate-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-1">
+                              <Calendar className={`w-4 h-4 ${selectedCorrections.dob ? 'text-emerald-700' : 'text-slate-400'}`} />
+                              <input
+                                type="checkbox"
+                                checked={selectedCorrections.dob}
+                                onChange={() => {}}
+                                className="w-4 h-4 accent-emerald-600 rounded cursor-pointer pointer-events-none"
+                              />
+                            </div>
+                            <div className="font-bold text-xs">DOB</div>
+                            <div className="text-[10px] text-slate-500">பிறந்த தேதி</div>
+                          </button>
+
+                          {/* 3. Address Correction */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedCorrections((prev) => ({ ...prev, address: !prev.address }));
+                              setFieldErrors({ ...fieldErrors, corrections: '' });
+                            }}
+                            className={`p-2.5 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+                              selectedCorrections.address
+                                ? 'border-emerald-600 bg-white text-emerald-950 shadow-xs ring-1 ring-emerald-500'
+                                : 'border-slate-200 bg-white/70 text-slate-600 hover:border-slate-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-1">
+                              <MapPin className={`w-4 h-4 ${selectedCorrections.address ? 'text-emerald-700' : 'text-slate-400'}`} />
+                              <input
+                                type="checkbox"
+                                checked={selectedCorrections.address}
+                                onChange={() => {}}
+                                className="w-4 h-4 accent-emerald-600 rounded cursor-pointer pointer-events-none"
+                              />
+                            </div>
+                            <div className="font-bold text-xs">Address</div>
+                            <div className="text-[10px] text-slate-500">முகவரி திருத்தம்</div>
+                          </button>
+
+                          {/* 4. Photo Change */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedCorrections((prev) => ({ ...prev, photo: !prev.photo }));
+                              setFieldErrors({ ...fieldErrors, corrections: '' });
+                            }}
+                            className={`p-2.5 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+                              selectedCorrections.photo
+                                ? 'border-emerald-600 bg-white text-emerald-950 shadow-xs ring-1 ring-emerald-500'
+                                : 'border-slate-200 bg-white/70 text-slate-600 hover:border-slate-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-1">
+                              <ImageIcon className={`w-4 h-4 ${selectedCorrections.photo ? 'text-emerald-700' : 'text-slate-400'}`} />
+                              <input
+                                type="checkbox"
+                                checked={selectedCorrections.photo}
+                                onChange={() => {}}
+                                className="w-4 h-4 accent-emerald-600 rounded cursor-pointer pointer-events-none"
+                              />
+                            </div>
+                            <div className="font-bold text-xs">Photo</div>
+                            <div className="text-[10px] text-slate-500">புகைப்படம் மாற்றம்</div>
+                          </button>
+                        </div>
+
+                        {fieldErrors.corrections && (
+                          <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.corrections}</p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Old Name & New Name (for Name Correction in Unified or Legacy form) */}
+                    {(['name_correction'].includes(selectedService.formType) ||
+                      (selectedService.formType === 'correction_unified' && selectedCorrections.name)) && (
+                      <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                          <User className="w-3.5 h-3.5" />
+                          Name Correction Details / பெயர் திருத்தம்
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 mb-1">
+                              Old Name (பழைய பெயர் / விவரம்) <span className="text-red-500">*</span>
+                            </label>
+                            <div className="relative">
+                              <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                              <input
+                                type="text"
+                                value={formData.oldName}
+                                onChange={(e) => {
+                                  setFormData({ ...formData, oldName: e.target.value });
+                                  setFieldErrors({ ...fieldErrors, oldName: '' });
+                                }}
+                                placeholder="Existing Name as in Smart Card"
+                                className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-none"
+                              />
+                            </div>
+                            {fieldErrors.oldName && (
+                              <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.oldName}</p>
+                            )}
                           </div>
-                          {fieldErrors.newName && (
-                            <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.newName}</p>
-                          )}
+
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 mb-1">
+                              New Name (புதிய திருத்தப்பட்ட பெயர்) <span className="text-red-500">*</span>
+                            </label>
+                            <div className="relative">
+                              <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                              <input
+                                type="text"
+                                value={formData.newName}
+                                onChange={(e) => {
+                                  setFormData({ ...formData, newName: e.target.value });
+                                  setFieldErrors({ ...fieldErrors, newName: '' });
+                                }}
+                                placeholder="New / Corrected Name to update"
+                                className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-none"
+                              />
+                            </div>
+                            {fieldErrors.newName && (
+                              <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.newName}</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* DOB Correction (Unified or Legacy form) */}
+                    {(['dob_correction'].includes(selectedService.formType) ||
+                      (selectedService.formType === 'correction_unified' && selectedCorrections.dob)) && (
+                      <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5" />
+                          DOB Correction Details / பிறந்த தேதி திருத்தம்
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 mb-1">
+                              Old DOB (பழைய பிறந்த தேதி) <span className="text-red-500">*</span>
+                            </label>
+                            <div className="relative">
+                              <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                              <input
+                                type="text"
+                                value={formData.oldDob}
+                                onChange={(e) => {
+                                  setFormData({ ...formData, oldDob: e.target.value });
+                                  setFieldErrors({ ...fieldErrors, oldDob: '' });
+                                }}
+                                placeholder="DD/MM/YYYY as in Card"
+                                className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-none"
+                              />
+                            </div>
+                            {fieldErrors.oldDob && (
+                              <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.oldDob}</p>
+                            )}
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 mb-1">
+                              New Corrected DOB (புதிய பிறந்த தேதி) <span className="text-red-500">*</span>
+                            </label>
+                            <div className="relative">
+                              <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                              <input
+                                type="text"
+                                value={formData.newDob}
+                                onChange={(e) => {
+                                  setFormData({ ...formData, newDob: e.target.value });
+                                  setFieldErrors({ ...fieldErrors, newDob: '' });
+                                }}
+                                placeholder="DD/MM/YYYY to correct"
+                                className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-none"
+                              />
+                            </div>
+                            {fieldErrors.newDob && (
+                              <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.newDob}</p>
+                            )}
+                          </div>
                         </div>
                       </div>
                     )}
@@ -1572,11 +1854,12 @@ export const RationServicesView: React.FC = () => {
                       </div>
                     )}
 
-                    {/* Address Correction: Full Address Type */}
-                    {selectedService.formType === 'address_correction' && (
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                          Full Address Type (முழு முகவரி விவரங்கள்) <span className="text-red-500">*</span>
+                    {/* Address Correction: Full Address Type (Unified or Legacy form) */}
+                    {(selectedService.formType === 'address_correction' ||
+                      (selectedService.formType === 'correction_unified' && selectedCorrections.address)) && (
+                      <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+                        <label className="block text-xs font-bold text-slate-700">
+                          Full Corrected Address (முழு முகவரி விவரங்கள்) <span className="text-red-500">*</span>
                         </label>
                         <div className="relative">
                           <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -1587,13 +1870,24 @@ export const RationServicesView: React.FC = () => {
                               setFormData({ ...formData, fullAddress: e.target.value });
                               setFieldErrors({ ...fieldErrors, fullAddress: '' });
                             }}
-                            placeholder="Enter Complete Corrected Address..."
+                            placeholder="கதவு எண், தெரு பெயர், கிராமம்/வார்டு, தாலுகா, மாவட்டம், பின்கோடு..."
                             className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-none"
                           />
                         </div>
                         {fieldErrors.fullAddress && (
                           <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.fullAddress}</p>
                         )}
+                      </div>
+                    )}
+
+                    {/* Photo Change Notice in Unified Form */}
+                    {selectedService.formType === 'correction_unified' && selectedCorrections.photo && (
+                      <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-xl flex items-center gap-2.5 text-xs text-emerald-900 font-medium">
+                        <ImageIcon className="w-5 h-5 text-emerald-700 shrink-0" />
+                        <div>
+                          <strong className="block font-bold">New Photo / புதிய புகைப்படம்:</strong>
+                          <span>மேலே உள்ள File Attachments பிரிவில் <strong>New Passport Photo</strong> பதிவேற்றம் செய்யவும்.</span>
+                        </div>
                       </div>
                     )}
 
