@@ -284,37 +284,14 @@ export const VoterServicesView: React.FC = () => {
     setFieldErrors({});
     setSubmitSuccess(null);
 
-    if (!formData.applicantName.trim()) {
-      setFieldErrors({ applicantName: 'Applicant name is required.' });
-      return;
-    }
-
     const cleanPhone = formData.applicantPhone.replace(/\D/g, '');
-    if (cleanPhone.length < 10) {
-      setFieldErrors({ applicantPhone: 'Please enter a valid 10-digit mobile number.' });
-      return;
-    }
-
-    if (formData.aadhaarNumber.trim()) {
-      const cleanAadhaar = formData.aadhaarNumber.replace(/\D/g, '');
-      if (cleanAadhaar.length !== 12) {
-        setFieldErrors({ aadhaarNumber: 'Aadhaar number must be exactly 12 digits.' });
-        return;
-      }
-    }
-
-    if (selectedService.requiresExistingEpic && !formData.epicNumber.trim()) {
-      setFieldErrors({ epicNumber: 'EPIC / Voter ID number is required for this service.' });
-      return;
-    }
-
     const fee = getServicePrice(selectedService.id);
 
     openPaymentDialog({
       serviceName: selectedService.name,
       categoryLabel: 'VOTER SERVICES',
       amount: fee,
-      applicantName: formData.applicantName.trim(),
+      applicantName: formData.applicantName.trim() || 'Citizen',
       applicantPhone: cleanPhone,
       onConfirmed: async (paymentDetails) => {
         setIsSubmitting(true);
@@ -994,7 +971,7 @@ export const VoterServicesView: React.FC = () => {
                   {selectedService.requiresExistingEpic && (
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Existing Voter ID (EPIC Number) <span className="text-red-500">*</span>
+                        Existing Voter ID (EPIC Number)
                       </label>
                       <div className="relative">
                         <Vote className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1007,9 +984,7 @@ export const VoterServicesView: React.FC = () => {
                             setFieldErrors({ ...fieldErrors, epicNumber: '' });
                           }}
                           placeholder="e.g. TNX1234567"
-                          className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-sm font-mono font-bold uppercase focus:border-emerald-500 outline-hidden"
-                          required
-                        />
+                          className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-sm font-mono font-bold uppercase focus:border-emerald-500 outline-hidden"/>
                       </div>
                       {fieldErrors.epicNumber && (
                         <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.epicNumber}</p>
@@ -1021,7 +996,7 @@ export const VoterServicesView: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Applicant Full Name <span className="text-red-500">*</span>
+                        Applicant Full Name
                       </label>
                       <div className="relative">
                         <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1033,9 +1008,7 @@ export const VoterServicesView: React.FC = () => {
                             setFieldErrors({ ...fieldErrors, applicantName: '' });
                           }}
                           placeholder="Full Name"
-                          className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"
-                          required
-                        />
+                          className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"/>
                       </div>
                       {fieldErrors.applicantName && (
                         <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.applicantName}</p>
@@ -1120,7 +1093,7 @@ export const VoterServicesView: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Mobile Number (linked to Voter OTP) <span className="text-red-500">*</span>
+                        Mobile Number (linked to Voter OTP)
                       </label>
                       <div className="relative">
                         <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1133,9 +1106,7 @@ export const VoterServicesView: React.FC = () => {
                             setFieldErrors({ ...fieldErrors, applicantPhone: '' });
                           }}
                           placeholder="10-digit mobile"
-                          className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"
-                          required
-                        />
+                          className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"/>
                       </div>
                       {fieldErrors.applicantPhone && (
                         <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.applicantPhone}</p>

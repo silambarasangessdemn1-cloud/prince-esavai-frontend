@@ -237,7 +237,7 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
   onChange,
   onRemove,
   error,
-  required = true,
+  required = false,
   accept = 'image/*,.pdf',
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -482,167 +482,9 @@ export const RationServicesView: React.FC = () => {
     e.preventDefault();
     if (!selectedService) return;
 
-    const errors: Record<string, string> = {};
     const ft = selectedService.formType;
-
-    // 1. Aadhaar Card Photo
-    if (
-      ['add_member', 'remove_member', 'family_head_change', 'number_missing', 'name_transfer'].includes(ft) &&
-      !uploadedFiles.aadhaarPhoto
-    ) {
-      errors.aadhaarPhoto = 'ஆதார் கார்டு போட்டோ பதிவேற்றம் செய்க (Aadhaar Card Photo is required).';
-    }
-
-    // 2. Smart Card Photo
-    if (
-      [
-        'add_member',
-        'remove_member',
-        'family_head_change',
-        'address_change',
-        'mobile_link',
-        'name_correction',
-        'dob_correction',
-        'address_correction',
-        'photo_change',
-        'correction_unified',
-        'smartcard_qr',
-        'green_card',
-        'name_transfer',
-      ].includes(ft) &&
-      !uploadedFiles.smartCardPhoto
-    ) {
-      errors.smartCardPhoto =
-        ft === 'name_transfer'
-          ? 'புதிய ஸ்மார்ட் கார்டு போட்டோ பதிவேற்றம் செய்க (New Smart Card Photo is required).'
-          : 'ஸ்மார்ட் கார்டு போட்டோ பதிவேற்றம் செய்க (Smart Card Photo is required).';
-    }
-
-    // 3. Passport Size Photo
-    if (ft === 'family_head_change' && !uploadedFiles.passportPhoto) {
-      errors.passportPhoto = 'பாஸ்போர்ட் சைஸ் போட்டோ பதிவேற்றம் செய்க (Passport Size Photo is required).';
-    }
-
-    // 4. New Photo
-    if (
-      (ft === 'photo_change' || (ft === 'correction_unified' && selectedCorrections.photo)) &&
-      !uploadedFiles.newPhoto
-    ) {
-      errors.newPhoto = 'புதிய புகைப்படம் பதிவேற்றம் செய்க (New Photo is required).';
-    }
-
-    // 5. E Card
-    if (
-      ['name_correction', 'dob_correction', 'address_correction', 'photo_change', 'correction_unified', 'smartcard_qr', 'green_card'].includes(ft) &&
-      !uploadedFiles.eCardFile
-    ) {
-      errors.eCardFile = 'E Card ஆவணம் பதிவேற்றம் செய்க (E Card is required).';
-    }
-
-    // 6. Aadhaar Number
-    if (['add_member', 'remove_member', 'family_head_change'].includes(ft)) {
-      const cleanAadhaar = formData.aadhaarNumber.replace(/\D/g, '');
-      if (cleanAadhaar.length !== 12) {
-        errors.aadhaarNumber = '12 இலக்க ஆதார் எண் தேவை (Aadhaar must be exactly 12 digits).';
-      }
-    }
-
-    // 7. Smart Card Number
-    if (ft !== 'number_missing') {
-      if (!formData.smartCardNumber.trim()) {
-        errors.smartCardNumber =
-          ft === 'name_transfer'
-            ? 'புதிய ஸ்மார்ட் கார்டு எண் தேவை (New Smart Card Number is required).'
-            : 'ஸ்மார்ட் கார்டு எண் தேவை (Smart Card Number is required).';
-      }
-    }
-
-    // 8. Customer Phone Number
-    if (ft === 'mobile_link') {
-      const cleanNewPhone = formData.newPhone.replace(/\D/g, '');
-      if (cleanNewPhone.length < 10) {
-        errors.newPhone = 'சரியான 10 இலக்க புதிய போன் எண் தேவை (10-digit mobile number required).';
-      }
-    } else {
-      const cleanPhone = formData.customerPhone.replace(/\D/g, '');
-      if (cleanPhone.length < 10) {
-        errors.customerPhone = 'சரியான 10 இலக்க தொடர்பு எண் தேவை (10-digit mobile number required).';
-      }
-    }
-
-    // 9. Shop Code & Address (for address_change)
-    if (ft === 'address_change') {
-      if (!formData.shopCode.trim()) {
-        errors.shopCode = 'Shop Code நியாய விலைக்கடை எண் தேவை (Shop Code is required).';
-      }
-      if (!formData.fullAddress.trim()) {
-        errors.fullAddress = 'முழு முகவரி விவரங்கள் தேவை (Full Address is required).';
-      }
-    }
-
-    // 10. Address Correction
-    if (ft === 'address_correction' && !formData.fullAddress.trim()) {
-      errors.fullAddress = 'திருத்தப்பட வேண்டிய முழு முகவரி தேவை (Full Address Type is required).';
-    }
-
-    // 11. Old Name / New Name (for individual legacy forms)
-    if (['name_correction', 'dob_correction'].includes(ft)) {
-      if (!formData.oldName.trim()) {
-        errors.oldName = 'Old Name பழைய விவரம் தேவை (Old Name is required).';
-      }
-      if (!formData.newName.trim()) {
-        errors.newName = 'New Name புதிய திருத்த விவரம் தேவை (New Name is required).';
-      }
-    }
-
-    // 12. Unified Correction Form Validation
-    if (ft === 'correction_unified') {
-      const hasAnySelected =
-        selectedCorrections.name ||
-        selectedCorrections.dob ||
-        selectedCorrections.address ||
-        selectedCorrections.photo;
-      if (!hasAnySelected) {
-        errors.corrections = 'குறைந்தது ஒரு திருத்த வகையையாவது தேர்ந்தெடுக்கவும் (Please select at least one correction type).';
-      }
-
-      if (selectedCorrections.name) {
-        if (!formData.oldName.trim()) {
-          errors.oldName = 'Old Name பழைய பெயர் தேவை (Old Name is required).';
-        }
-        if (!formData.newName.trim()) {
-          errors.newName = 'New Name புதிய திருத்தப் பெயர் தேவை (New Name is required).';
-        }
-      }
-
-      if (selectedCorrections.dob) {
-        if (!formData.oldDob.trim()) {
-          errors.oldDob = 'பழைய பிறந்த தேதி தேவை (Old Date of Birth is required).';
-        }
-        if (!formData.newDob.trim()) {
-          errors.newDob = 'புதிய திருத்தப்பட்ட பிறந்த தேதி தேவை (New Date of Birth is required).';
-        }
-      }
-
-      if (selectedCorrections.address) {
-        if (!formData.fullAddress.trim()) {
-          errors.fullAddress = 'முழு முகவரி விவரங்கள் தேவை (Full Corrected Address is required).';
-        }
-      }
-
-      if (selectedCorrections.photo) {
-        if (!uploadedFiles.newPhoto) {
-          errors.newPhoto = 'புதிய புகைப்படம் பதிவேற்றம் செய்க (New Passport Photo is required).';
-        }
-      }
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      return;
-    }
-
     setFieldErrors({});
+    setSubmitError(null);
 
     const fee = getServicePrice(selectedService.id);
     const primaryPhone = (formData.customerPhone || formData.newPhone).replace(/\D/g, '');
@@ -651,7 +493,7 @@ export const RationServicesView: React.FC = () => {
       formData.oldName ||
       (formData.smartCardNumber ? `Card: ${formData.smartCardNumber}` : '') ||
       (formData.aadhaarNumber ? `Aadhaar: ${formData.aadhaarNumber}` : '') ||
-      `Citizen (${primaryPhone})`;
+      (primaryPhone ? `Citizen (${primaryPhone})` : 'Citizen');
 
     // Prompt UPI QR payment modal before completing submission
     openPaymentDialog({
@@ -741,10 +583,12 @@ export const RationServicesView: React.FC = () => {
               res.error ||
               'Failed to submit application to server. Please try again.';
             setSubmitError(msg);
-            return;
+            throw new Error(msg);
           }
 
           const finalTicket = res.ticketNumber || fallbackTicketNum;
+          const paymentRef = paymentDetails.transactionId || paymentDetails.utrNumber || `WAL-${Date.now()}`;
+          const paymentMethodLabel = paymentDetails.paymentMethod || 'Wallet Balance';
 
           // Persist to application history only after backend confirms
           addApplication({
@@ -763,37 +607,23 @@ export const RationServicesView: React.FC = () => {
               formType: selectedService.formType,
             },
             documents: documentsList as any,
-            remarks: `Payment of ₹${paymentDetails.paidAmount} submitted with UTR: ${paymentDetails.utrNumber}. Verification pending with TNPDS operator.`,
+            remarks: `Payment of ₹${paymentDetails.paidAmount} paid via ${paymentMethodLabel} (Ref: ${paymentRef}). Verification pending with TNPDS operator.`,
             paidAmount: paymentDetails.paidAmount,
-            utrNumber: paymentDetails.utrNumber,
-            upiIdUsed: paymentDetails.upiIdUsed,
+            utrNumber: paymentRef,
+            upiIdUsed: paymentDetails.upiIdUsed || 'WALLET_BALANCE',
             paymentScreenshot: paymentDetails.paymentScreenshot,
-            paymentMethod: 'UPI QR',
-            paymentStatus: 'Pending Verification',
+            paymentMethod: paymentMethodLabel,
+            paymentStatus: 'Verified & Approved',
             paymentDate: new Date().toISOString(),
-          });
-
-          // Record payment in payments DB
-          await paymentApi.submitPayment({
-            ticketNumber: finalTicket,
-            serviceId: selectedService.id,
-            serviceName: selectedService.name,
-            category: 'Ration',
-            applicantName: applicantIdentifier,
-            applicantPhone: primaryPhone,
-            amount: paymentDetails.paidAmount,
-            utrNumber: paymentDetails.utrNumber,
-            upiIdUsed: paymentDetails.upiIdUsed,
-            paymentScreenshot: paymentDetails.paymentScreenshot,
-            paymentMethod: 'UPI QR',
-            status: 'Pending Verification',
           });
 
           confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
           setSubmitSuccess(finalTicket);
           await loadRequestsAndStats();
         } catch (err: any) {
-          setSubmitError(err?.message || 'Network error occurred while submitting. Please try again.');
+          const errMsg = err?.message || 'Network error occurred while submitting. Please try again.';
+          setSubmitError(errMsg);
+          throw new Error(errMsg);
         } finally {
           setIsSubmitting(false);
         }
@@ -1409,7 +1239,6 @@ export const RationServicesView: React.FC = () => {
                           }}
                           onRemove={() => setUploadedFiles({ ...uploadedFiles, aadhaarPhoto: null })}
                           error={fieldErrors.aadhaarPhoto}
-                          required
                           accept="image/*,.pdf"
                         />
                       )}
@@ -1440,7 +1269,6 @@ export const RationServicesView: React.FC = () => {
                           }}
                           onRemove={() => setUploadedFiles({ ...uploadedFiles, smartCardPhoto: null })}
                           error={fieldErrors.smartCardPhoto}
-                          required
                           accept="image/*,.pdf"
                         />
                       )}
@@ -1457,7 +1285,6 @@ export const RationServicesView: React.FC = () => {
                           }}
                           onRemove={() => setUploadedFiles({ ...uploadedFiles, passportPhoto: null })}
                           error={fieldErrors.passportPhoto}
-                          required
                           accept="image/*"
                         />
                       )}
@@ -1475,7 +1302,6 @@ export const RationServicesView: React.FC = () => {
                           }}
                           onRemove={() => setUploadedFiles({ ...uploadedFiles, newPhoto: null })}
                           error={fieldErrors.newPhoto}
-                          required
                           accept="image/*"
                         />
                       )}
@@ -1500,7 +1326,6 @@ export const RationServicesView: React.FC = () => {
                           }}
                           onRemove={() => setUploadedFiles({ ...uploadedFiles, eCardFile: null })}
                           error={fieldErrors.eCardFile}
-                          required
                           accept="image/*,.pdf"
                         />
                       )}
@@ -1515,7 +1340,7 @@ export const RationServicesView: React.FC = () => {
                         <div className="flex items-center justify-between">
                           <div>
                             <span className="text-xs font-black text-emerald-950 uppercase tracking-wide block">
-                              Select Corrections Needed / தேவைப்படும் திருத்தங்கள் <span className="text-red-500">*</span>
+                              Select Corrections Needed / தேவைப்படும் திருத்தங்கள்
                             </span>
                             <span className="text-[11px] text-emerald-800">
                               You can select one or multiple corrections to update in a single application
@@ -1671,7 +1496,7 @@ export const RationServicesView: React.FC = () => {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label className="block text-xs font-bold text-slate-700 mb-1">
-                              Old Name (பழைய பெயர் / விவரம்) <span className="text-red-500">*</span>
+                              Old Name (பழைய பெயர் / விவரம்)
                             </label>
                             <div className="relative">
                               <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1693,7 +1518,7 @@ export const RationServicesView: React.FC = () => {
 
                           <div>
                             <label className="block text-xs font-bold text-slate-700 mb-1">
-                              New Name (புதிய திருத்தப்பட்ட பெயர்) <span className="text-red-500">*</span>
+                              New Name (புதிய திருத்தப்பட்ட பெயர்)
                             </label>
                             <div className="relative">
                               <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1727,7 +1552,7 @@ export const RationServicesView: React.FC = () => {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label className="block text-xs font-bold text-slate-700 mb-1">
-                              Old DOB (பழைய பிறந்த தேதி) <span className="text-red-500">*</span>
+                              Old DOB (பழைய பிறந்த தேதி)
                             </label>
                             <div className="relative">
                               <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1749,7 +1574,7 @@ export const RationServicesView: React.FC = () => {
 
                           <div>
                             <label className="block text-xs font-bold text-slate-700 mb-1">
-                              New Corrected DOB (புதிய பிறந்த தேதி) <span className="text-red-500">*</span>
+                              New Corrected DOB (புதிய பிறந்த தேதி)
                             </label>
                             <div className="relative">
                               <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1776,7 +1601,7 @@ export const RationServicesView: React.FC = () => {
                     {['add_member', 'remove_member', 'family_head_change'].includes(selectedService.formType) && (
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">
-                          ஆதார் கார்டு நம்பர் (Aadhaar Card Number) <span className="text-red-500">*</span>
+                          ஆதார் கார்டு நம்பர் (Aadhaar Card Number)
                         </label>
                         <div className="relative">
                           <Fingerprint className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1804,8 +1629,7 @@ export const RationServicesView: React.FC = () => {
                         <label className="block text-xs font-bold text-slate-700 mb-1">
                           {selectedService.formType === 'name_transfer'
                             ? 'புதிய ஸ்மார்ட் கார்டு எண் (New Smart Card Number)'
-                            : 'ஸ்மார்ட் கார்டு நம்பர் (Smart Card Number)'}{' '}
-                          <span className="text-red-500">*</span>
+                            : 'ஸ்மார்ட் கார்டு நம்பர் (Smart Card Number)'}
                         </label>
                         <div className="relative">
                           <CreditCard className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1835,7 +1659,7 @@ export const RationServicesView: React.FC = () => {
                     {selectedService.formType === 'address_change' && (
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">
-                          Shop Code (நியாய விலைக்கடை எண்) <span className="text-red-500">*</span>
+                          Shop Code (நியாய விலைக்கடை எண்)
                         </label>
                         <div className="relative">
                           <Store className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1860,7 +1684,7 @@ export const RationServicesView: React.FC = () => {
                     {selectedService.formType === 'address_change' && (
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">
-                          Full Address (தெரு, மாவட்டம், தாலுகா அனைத்து) <span className="text-red-500">*</span>
+                          Full Address (தெரு, மாவட்டம், தாலுகா அனைத்து)
                         </label>
                         <div className="relative">
                           <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -1886,7 +1710,7 @@ export const RationServicesView: React.FC = () => {
                       (selectedService.formType === 'correction_unified' && selectedCorrections.address)) && (
                       <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
                         <label className="block text-xs font-bold text-slate-700">
-                          Full Corrected Address (முழு முகவரி விவரங்கள்) <span className="text-red-500">*</span>
+                          Full Corrected Address (முழு முகவரி விவரங்கள்)
                         </label>
                         <div className="relative">
                           <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -1922,7 +1746,7 @@ export const RationServicesView: React.FC = () => {
                     {selectedService.formType === 'mobile_link' ? (
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">
-                          புதிய போன் நம்பர் (New Phone Number) <span className="text-red-500">*</span>
+                          புதிய போன் நம்பர் (New Phone Number)
                         </label>
                         <div className="relative">
                           <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1946,7 +1770,7 @@ export const RationServicesView: React.FC = () => {
                       /* Customer Contact Number (For all other forms) */
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">
-                          கஸ்டமர் போன் நம்பர் (Customer Contact Number) <span className="text-red-500">*</span>
+                          கஸ்டமர் போன் நம்பர் (Customer Contact Number)
                         </label>
                         <div className="relative">
                           <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />

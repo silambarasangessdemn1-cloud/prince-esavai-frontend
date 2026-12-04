@@ -248,7 +248,7 @@ export const AadhaarIssueForm: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Aadhaar Number <span className="text-red-500">*</span>
+                  Aadhaar Number
                 </label>
                 <div className="relative">
                   <Fingerprint className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -262,9 +262,7 @@ export const AadhaarIssueForm: React.FC = () => {
                       setForm((p) => ({ ...p, aadhaarNumber: v }));
                       setFieldErrors((p) => ({ ...p, aadhaarNumber: '' }));
                     }}
-                    className={`pl-10 ${inputClass('aadhaarNumber')} font-mono tracking-widest`}
-                    required
-                  />
+                    className={`pl-10 ${inputClass('aadhaarNumber')} font-mono tracking-widest`}/>
                 </div>
                 {fieldErrors.aadhaarNumber && (
                   <p className="mt-1 text-xs text-red-600 font-medium">{fieldErrors.aadhaarNumber}</p>
@@ -283,12 +281,12 @@ export const AadhaarIssueForm: React.FC = () => {
                 {/* Name */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Full Name <span className="text-red-500">*</span>
+                    Full Name
                   </label>
                   <div className="relative">
                     <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <input type="text" placeholder="Applicant full name" {...field('applicantName')}
-                      className={`pl-10 ${inputClass('applicantName')}`} required />
+                      className={`pl-10 ${inputClass('applicantName')}`} />
                   </div>
                   {fieldErrors.applicantName && (
                     <p className="mt-1 text-xs text-red-600 font-medium">{fieldErrors.applicantName}</p>
@@ -298,7 +296,7 @@ export const AadhaarIssueForm: React.FC = () => {
                 {/* Phone */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Mobile Number <span className="text-red-500">*</span>
+                    Mobile Number
                   </label>
                   <div className="relative">
                     <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -308,7 +306,7 @@ export const AadhaarIssueForm: React.FC = () => {
                         setForm((p) => ({ ...p, applicantPhone: v }));
                         setFieldErrors((p) => ({ ...p, applicantPhone: '' }));
                       }}
-                      className={`pl-10 ${inputClass('applicantPhone')}`} required />
+                      className={`pl-10 ${inputClass('applicantPhone')}`} />
                   </div>
                   {fieldErrors.applicantPhone && (
                     <p className="mt-1 text-xs text-red-600 font-medium">{fieldErrors.applicantPhone}</p>
@@ -339,10 +337,10 @@ export const AadhaarIssueForm: React.FC = () => {
                 {/* Issue Type */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Issue Type <span className="text-red-500">*</span>
+                    Issue Type
                   </label>
                   <div className="relative">
-                    <select {...field('issueType')} className={`${inputClass('issueType')} appearance-none pr-9 bg-white`} required>
+                    <select {...field('issueType')} className={`${inputClass('issueType')} appearance-none pr-9 bg-white`}>
                       <option value="">— Select Issue Type —</option>
                       {(meta?.issueTypes ?? []).map((t) => (
                         <option key={t} value={t}>{t}</option>
@@ -358,7 +356,7 @@ export const AadhaarIssueForm: React.FC = () => {
                 {/* Description */}
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Issue Description <span className="text-red-500">*</span>
+                    Issue Description
                   </label>
                   <div className="relative">
                     <FileText className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
@@ -367,9 +365,7 @@ export const AadhaarIssueForm: React.FC = () => {
                       rows={4}
                       maxLength={2000}
                       placeholder="Describe your Aadhaar issue in detail. Include what needs to be corrected and any reference details..."
-                      className={`pl-10 ${inputClass('issueDescription')} resize-none`}
-                      required
-                    />
+                      className={`pl-10 ${inputClass('issueDescription')} resize-none`}/>
                   </div>
                   <div className="flex justify-between mt-1">
                     {fieldErrors.issueDescription

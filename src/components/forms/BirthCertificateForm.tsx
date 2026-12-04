@@ -94,35 +94,31 @@ export const BirthCertificateForm: React.FC = () => {
         <form onSubmit={handleDownload} className="mt-6 space-y-5">
           <div>
             <label className="block text-xs font-bold text-slate-800 mb-1.5 uppercase tracking-wide">
-              Child Name <span className="text-red-500">*</span>
+              Child Name
             </label>
             <input
               type="text"
               value={childName}
               onChange={(e) => setChildName(e.target.value)}
               placeholder="ENTER CHILD NAME"
-              className="w-full px-4 py-3 border border-slate-300 rounded-lg text-base focus:border-emerald-500 outline-hidden font-bold text-slate-900 uppercase"
-              required
-            />
+              className="w-full px-4 py-3 border border-slate-300 rounded-lg text-base focus:border-emerald-500 outline-hidden font-bold text-slate-900 uppercase"/>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-800 mb-1.5 uppercase tracking-wide">
-                Date of Birth <span className="text-red-500">*</span>
+                Date of Birth
               </label>
               <input
                 type="date"
                 value={dob}
                 onChange={(e) => setDob(e.target.value)}
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg text-base focus:border-emerald-500 outline-hidden text-slate-900 font-medium"
-                required
-              />
+                className="w-full px-4 py-3 border border-slate-300 rounded-lg text-base focus:border-emerald-500 outline-hidden text-slate-900 font-medium"/>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-800 mb-1.5 uppercase tracking-wide">
-                Gender <span className="text-red-500">*</span>
+                Gender
               </label>
               <select
                 value={gender}

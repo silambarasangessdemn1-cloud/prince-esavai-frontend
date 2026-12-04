@@ -96,9 +96,7 @@ export const SmartcardSearchForm: React.FC = () => {
               value={rcNumber}
               onChange={(e) => setRcNumber(e.target.value.replace(/\D/g, ''))}
               placeholder="12 Digit Ration Card No."
-              className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:border-emerald-500 outline-hidden font-mono text-lg font-bold text-slate-800 tracking-wider placeholder:font-sans placeholder:font-normal"
-              required
-            />
+              className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:border-emerald-500 outline-hidden font-mono text-lg font-bold text-slate-800 tracking-wider placeholder:font-sans placeholder:font-normal"/>
           </div>
 
           {/* Direct Search Button - No fees, no balance check */}

@@ -275,38 +275,14 @@ export const PanServicesView: React.FC = () => {
     setFieldErrors({});
     setSubmitSuccess(null);
 
-    const cleanAadhaar = formData.aadhaarNumber.replace(/\D/g, '');
-    if (cleanAadhaar.length !== 12) {
-      setFieldErrors({ aadhaarNumber: 'Please enter a valid 12-digit Aadhaar number.' });
-      return;
-    }
-
-    if (!formData.applicantName.trim()) {
-      setFieldErrors({ applicantName: 'Applicant name is required.' });
-      return;
-    }
-
     const cleanPhone = formData.applicantPhone.replace(/\D/g, '');
-    if (cleanPhone.length < 10) {
-      setFieldErrors({ applicantPhone: 'Please enter a valid 10-digit mobile number.' });
-      return;
-    }
-
-    if (selectedService.requiresExistingPan) {
-      const cleanPan = formData.panNumber.trim().toUpperCase();
-      if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(cleanPan)) {
-        setFieldErrors({ panNumber: 'Enter a valid 10-character PAN number (e.g. ABCDE1234F).' });
-        return;
-      }
-    }
-
     const fee = getServicePrice(selectedService.id);
 
     openPaymentDialog({
       serviceName: selectedService.name,
       categoryLabel: 'PAN SERVICES',
       amount: fee,
-      applicantName: formData.applicantName.trim(),
+      applicantName: formData.applicantName.trim() || 'Citizen',
       applicantPhone: cleanPhone,
       onConfirmed: async (paymentDetails) => {
         setIsSubmitting(true);
@@ -978,7 +954,7 @@ export const PanServicesView: React.FC = () => {
                   {/* Aadhaar Number */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Applicant 12-Digit Aadhaar Number <span className="text-red-500">*</span>
+                      Applicant 12-Digit Aadhaar Number
                     </label>
                     <div className="relative">
                       <Fingerprint className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -991,9 +967,7 @@ export const PanServicesView: React.FC = () => {
                           setFieldErrors({ ...fieldErrors, aadhaarNumber: '' });
                         }}
                         placeholder="e.g. 5489 1234 5678"
-                        className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-sm font-mono font-medium focus:border-emerald-500 outline-hidden"
-                        required
-                      />
+                        className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-sm font-mono font-medium focus:border-emerald-500 outline-hidden"/>
                     </div>
                     {fieldErrors.aadhaarNumber && (
                       <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.aadhaarNumber}</p>
@@ -1004,7 +978,7 @@ export const PanServicesView: React.FC = () => {
                   {selectedService.requiresExistingPan && (
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Existing 10-Character PAN Number <span className="text-red-500">*</span>
+                        Existing 10-Character PAN Number
                       </label>
                       <div className="relative">
                         <CreditCard className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1017,9 +991,7 @@ export const PanServicesView: React.FC = () => {
                             setFieldErrors({ ...fieldErrors, panNumber: '' });
                           }}
                           placeholder="e.g. ABCDE1234F"
-                          className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-sm font-mono font-bold uppercase focus:border-emerald-500 outline-hidden"
-                          required
-                        />
+                          className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-sm font-mono font-bold uppercase focus:border-emerald-500 outline-hidden"/>
                       </div>
                       {fieldErrors.panNumber && (
                         <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.panNumber}</p>
@@ -1031,7 +1003,7 @@ export const PanServicesView: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Applicant Full Name (as on Aadhaar) <span className="text-red-500">*</span>
+                        Applicant Full Name (as on Aadhaar)
                       </label>
                       <div className="relative">
                         <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1043,9 +1015,7 @@ export const PanServicesView: React.FC = () => {
                             setFieldErrors({ ...fieldErrors, applicantName: '' });
                           }}
                           placeholder="Full Name"
-                          className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"
-                          required
-                        />
+                          className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"/>
                       </div>
                       {fieldErrors.applicantName && (
                         <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.applicantName}</p>
@@ -1110,7 +1080,7 @@ export const PanServicesView: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Mobile Number (linked to Aadhaar OTP) <span className="text-red-500">*</span>
+                        Mobile Number (linked to Aadhaar OTP)
                       </label>
                       <div className="relative">
                         <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1123,9 +1093,7 @@ export const PanServicesView: React.FC = () => {
                             setFieldErrors({ ...fieldErrors, applicantPhone: '' });
                           }}
                           placeholder="10-digit mobile"
-                          className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"
-                          required
-                        />
+                          className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"/>
                       </div>
                       {fieldErrors.applicantPhone && (
                         <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.applicantPhone}</p>

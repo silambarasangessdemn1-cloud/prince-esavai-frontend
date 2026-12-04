@@ -146,21 +146,19 @@ export const GenericServiceForm: React.FC<GenericServiceFormProps> = ({ service 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Applicant Name <span className="text-red-500">*</span>
+                Applicant Name
               </label>
               <input
                 type="text"
                 value={applicantName}
                 onChange={(e) => setApplicantName(e.target.value)}
                 placeholder="Enter Applicant Full Name"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Mobile Number <span className="text-red-500">*</span>
+                Mobile Number
               </label>
               <input
                 type="tel"
@@ -168,23 +166,19 @@ export const GenericServiceForm: React.FC<GenericServiceFormProps> = ({ service 
                 value={mobileNumber}
                 onChange={(e) => setMobileNumber(e.target.value)}
                 placeholder="10 Digit Mobile No"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Reference ID / Document No <span className="text-red-500">*</span>
+                Reference ID / Document No
               </label>
               <input
                 type="text"
                 value={documentId}
                 onChange={(e) => setDocumentId(e.target.value.toUpperCase())}
                 placeholder={getDocPlaceholder()}
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-mono uppercase font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-mono uppercase font-medium"/>
             </div>
 
             <div>

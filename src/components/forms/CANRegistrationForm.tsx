@@ -187,7 +187,7 @@ export const CANRegistrationForm: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Applicant Name <span className="text-red-500">*</span>
+                  Applicant Name
                 </label>
                 <input
                   type="text"
@@ -195,14 +195,12 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.applicantName}
                   onChange={handleInputChange}
                   placeholder="Enter Applicant Name"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Applicant Mobile <span className="text-red-500">*</span>
+                  Applicant Mobile
                 </label>
                 <input
                   type="tel"
@@ -211,14 +209,12 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.applicantMobile}
                   onChange={handleInputChange}
                   placeholder="Enter Mobile No"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Aadhaar Number <span className="text-red-500">*</span>
+                  Aadhaar Number
                 </label>
                 <input
                   type="text"
@@ -227,28 +223,24 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.aadhaarNumber}
                   onChange={handleInputChange}
                   placeholder="12 Digit Aadhaar Number"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-mono font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-mono font-medium"/>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Dob <span className="text-red-500">*</span>
+                  Dob
                 </label>
                 <input
                   type="date"
                   name="dob"
                   value={formData.dob}
                   onChange={handleInputChange}
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Marital type <span className="text-red-500">*</span>
+                  Marital type
                 </label>
                 <select
                   name="maritalType"
@@ -265,7 +257,7 @@ export const CANRegistrationForm: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Relative Type <span className="text-red-500">*</span>
+                  Relative Type
                 </label>
                 <select
                   name="relativeType"
@@ -282,7 +274,7 @@ export const CANRegistrationForm: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Relative Name <span className="text-red-500">*</span>
+                  Relative Name
                 </label>
                 <input
                   type="text"
@@ -290,14 +282,12 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.relativeName}
                   onChange={handleInputChange}
                   placeholder="Enter Relative Name"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Mother Name <span className="text-red-500">*</span>
+                  Mother Name
                 </label>
                 <input
                   type="text"
@@ -305,9 +295,7 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.motherName}
                   onChange={handleInputChange}
                   placeholder="Enter Mother Name"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
             </div>
           </div>
@@ -322,7 +310,7 @@ export const CANRegistrationForm: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Religion Name <span className="text-red-500">*</span>
+                  Religion Name
                 </label>
                 <input
                   type="text"
@@ -330,14 +318,12 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.religionName}
                   onChange={handleInputChange}
                   placeholder="Enter Religion Name"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Community Name <span className="text-red-500">*</span>
+                  Community Name
                 </label>
                 <input
                   type="text"
@@ -345,9 +331,7 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.communityName}
                   onChange={handleInputChange}
                   placeholder="Enter Community Name"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
             </div>
           </div>
@@ -362,7 +346,7 @@ export const CANRegistrationForm: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  District Name <span className="text-red-500">*</span>
+                  District Name
                 </label>
                 <input
                   type="text"
@@ -370,14 +354,12 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.districtName}
                   onChange={handleInputChange}
                   placeholder="Enter District Name"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Taluk Name <span className="text-red-500">*</span>
+                  Taluk Name
                 </label>
                 <input
                   type="text"
@@ -385,14 +367,12 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.talukName}
                   onChange={handleInputChange}
                   placeholder="Enter Taluk Name"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Village Name <span className="text-red-500">*</span>
+                  Village Name
                 </label>
                 <input
                   type="text"
@@ -400,14 +380,12 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.villageName}
                   onChange={handleInputChange}
                   placeholder="Enter Village Name"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Street Name /No <span className="text-red-500">*</span>
+                  Street Name /No
                 </label>
                 <input
                   type="text"
@@ -415,14 +393,12 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.streetName}
                   onChange={handleInputChange}
                   placeholder="Enter Street Name /No"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Ward No <span className="text-red-500">*</span>
+                  Ward No
                 </label>
                 <input
                   type="text"
@@ -430,14 +406,12 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.wardNo}
                   onChange={handleInputChange}
                   placeholder="Enter Ward No"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  PinCode <span className="text-red-500">*</span>
+                  PinCode
                 </label>
                 <input
                   type="text"
@@ -446,14 +420,12 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.pinCode}
                   onChange={handleInputChange}
                   placeholder="Enter Pincode"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-mono font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-mono font-medium"/>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Building No <span className="text-red-500">*</span>
+                  Building No
                 </label>
                 <input
                   type="text"
@@ -461,9 +433,7 @@ export const CANRegistrationForm: React.FC = () => {
                   value={formData.buildingNo}
                   onChange={handleInputChange}
                   placeholder="Enter Building No"
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                  required
-                />
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
               </div>
             </div>
           </div>
@@ -479,7 +449,6 @@ export const CANRegistrationForm: React.FC = () => {
               <div>
                 <label className="flex items-center gap-1 text-xs font-bold text-slate-700 mb-1">
                   <span>Aadhaar PDF</span>
-                  <span className="text-red-500">*</span>
                   <Info className="w-4 h-4 text-slate-400" />
                 </label>
                 <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white">
@@ -501,7 +470,6 @@ export const CANRegistrationForm: React.FC = () => {
               <div>
                 <label className="flex items-center gap-1 text-xs font-bold text-slate-700 mb-1">
                   <span>TN Ration Card / Voter ID</span>
-                  <span className="text-red-500">*</span>
                   <Info className="w-4 h-4 text-slate-400" />
                 </label>
                 <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white">

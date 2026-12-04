@@ -92,16 +92,14 @@ export const VehicleRCForm: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-800 mb-1.5 uppercase">
-                Vehicle Registration No <span className="text-red-500">*</span>
+                Vehicle Registration No
               </label>
               <input
                 type="text"
                 value={regNumber}
                 onChange={(e) => setRegNumber(e.target.value.toUpperCase())}
                 placeholder="e.g. TN30AB4812"
-                className="w-full px-4 py-3 border border-slate-300 rounded-xl font-mono font-bold text-slate-900 focus:border-emerald-500 outline-hidden tracking-wider text-base"
-                required
-              />
+                className="w-full px-4 py-3 border border-slate-300 rounded-xl font-mono font-bold text-slate-900 focus:border-emerald-500 outline-hidden tracking-wider text-base"/>
             </div>
 
             <div>

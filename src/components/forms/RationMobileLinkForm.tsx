@@ -141,7 +141,7 @@ export const RationMobileLinkForm: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Family Head Name <span className="text-red-500">*</span>
+                Family Head Name
               </label>
               <input
                 type="text"
@@ -149,14 +149,12 @@ export const RationMobileLinkForm: React.FC = () => {
                 value={formData.familyHeadName}
                 onChange={handleInputChange}
                 placeholder="Enter Family Head Name"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Ration Card Number <span className="text-red-500">*</span>
+                Ration Card Number
               </label>
               <input
                 type="text"
@@ -165,14 +163,12 @@ export const RationMobileLinkForm: React.FC = () => {
                 value={formData.rationCardNumber}
                 onChange={handleInputChange}
                 placeholder="Enter Rc No"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-mono font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-mono font-medium"/>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Mobile Number <span className="text-red-500">*</span>
+                Mobile Number
               </label>
               <input
                 type="tel"
@@ -181,9 +177,7 @@ export const RationMobileLinkForm: React.FC = () => {
                 value={formData.mobileNumber}
                 onChange={handleInputChange}
                 placeholder="Enter Mobile"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
           </div>
 

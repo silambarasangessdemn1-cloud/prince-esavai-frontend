@@ -153,7 +153,7 @@ export const RationFamilyHeadForm: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Applicant Name <span className="text-red-500">*</span>
+                Applicant Name
               </label>
               <input
                 type="text"
@@ -161,14 +161,12 @@ export const RationFamilyHeadForm: React.FC = () => {
                 value={formData.applicantName}
                 onChange={handleInputChange}
                 placeholder="Enter Applicant Name"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Mobile Number <span className="text-red-500">*</span>
+                Mobile Number
               </label>
               <input
                 type="tel"
@@ -177,14 +175,12 @@ export const RationFamilyHeadForm: React.FC = () => {
                 value={formData.mobileNumber}
                 onChange={handleInputChange}
                 placeholder="Aadhaar Linked Mobile Number"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Ration Card Number <span className="text-red-500">*</span>
+                Ration Card Number
               </label>
               <input
                 type="text"
@@ -193,14 +189,12 @@ export const RationFamilyHeadForm: React.FC = () => {
                 value={formData.rationCardNumber}
                 onChange={handleInputChange}
                 placeholder="Enter Rc No"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-mono font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-mono font-medium"/>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Family Head Name <span className="text-red-500">*</span>
+                Family Head Name
               </label>
               <input
                 type="text"
@@ -208,9 +202,7 @@ export const RationFamilyHeadForm: React.FC = () => {
                 value={formData.familyHeadName}
                 onChange={handleInputChange}
                 placeholder="Enter Head Name"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
           </div>
 
@@ -225,7 +217,6 @@ export const RationFamilyHeadForm: React.FC = () => {
               <div>
                 <label className="flex items-center gap-1 text-xs font-bold text-slate-700 mb-1">
                   <span>Aadhaar PDF</span>
-                  <span className="text-red-500">*</span>
                   <Info className="w-4 h-4 text-slate-400" />
                 </label>
                 <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white">
@@ -247,7 +238,6 @@ export const RationFamilyHeadForm: React.FC = () => {
               <div>
                 <label className="flex items-center gap-1 text-xs font-bold text-slate-700 mb-1">
                   <span>Ration Card PDF</span>
-                  <span className="text-red-500">*</span>
                   <Info className="w-4 h-4 text-slate-400" />
                 </label>
                 <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white">
@@ -269,7 +259,6 @@ export const RationFamilyHeadForm: React.FC = () => {
               <div>
                 <label className="flex items-center gap-1 text-xs font-bold text-slate-700 mb-1">
                   <span>Photo</span>
-                  <span className="text-red-500">*</span>
                   <Info className="w-4 h-4 text-slate-400" />
                 </label>
                 <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white">

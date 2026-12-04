@@ -1286,10 +1286,11 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => handleViewFullDetails(req, 'ration')}
-                              className="p-1.5 text-slate-500 hover:text-emerald-700 rounded-lg hover:bg-emerald-50 transition-colors cursor-pointer"
+                              className="px-2.5 py-1.5 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
                               title="View Full Details"
                             >
-                              <Eye className="w-4 h-4" />
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>View</span>
                             </button>
                             <button
                               onClick={() => openRationActionModal(req)}
@@ -2091,11 +2092,90 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 </div>
               )}
 
-              {(activeRationTicket.correctionDetails || activeRationTicket.newAddress || activeRationTicket.remarksOrNotes) && (
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700">Citizen Application Details:</span>
-                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 leading-relaxed font-medium mt-1">
-                    {activeRationTicket.correctionDetails || activeRationTicket.newAddress || activeRationTicket.remarksOrNotes}
+              {(activeRationTicket.correctionDetails ||
+                activeRationTicket.newAddress ||
+                activeRationTicket.aadhaarNumber ||
+                activeRationTicket.remarksOrNotes) && (
+                <div className="space-y-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
+                    Client Submitted Details:
+                  </span>
+                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 space-y-2 text-xs">
+                    {activeRationTicket.aadhaarNumber && (
+                      <div>
+                        <span className="font-bold text-slate-500 uppercase text-[10px] block">Aadhaar Number</span>
+                        <span className="font-mono font-bold text-slate-900">{activeRationTicket.aadhaarNumber}</span>
+                      </div>
+                    )}
+                    {activeRationTicket.correctionDetails && (
+                      <div>
+                        <span className="font-bold text-slate-500 uppercase text-[10px] block">Requested Corrections</span>
+                        <div className="font-bold text-emerald-900 leading-relaxed whitespace-pre-wrap">
+                          {activeRationTicket.correctionDetails}
+                        </div>
+                      </div>
+                    )}
+                    {activeRationTicket.newAddress && (
+                      <div>
+                        <span className="font-bold text-slate-500 uppercase text-[10px] block">New / Corrected Address</span>
+                        <div className="font-semibold text-slate-800 leading-relaxed whitespace-pre-wrap">
+                          {activeRationTicket.newAddress}
+                        </div>
+                      </div>
+                    )}
+                    {activeRationTicket.remarksOrNotes && (
+                      <div>
+                        <span className="font-bold text-slate-500 uppercase text-[10px] block">Remarks / Notes</span>
+                        <div className="font-medium text-slate-600">{activeRationTicket.remarksOrNotes}</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Uploaded Client Documents */}
+              {activeRationTicket.documents && activeRationTicket.documents.length > 0 && (
+                <div className="space-y-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
+                    Uploaded Documents ({activeRationTicket.documents.length}):
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {activeRationTicket.documents.map((doc: any, idx: number) => {
+                      const docUrl = doc?.url || '';
+                      const isImage = docUrl.startsWith('data:image/');
+                      return (
+                        <div
+                          key={idx}
+                          className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2.5"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {isImage ? (
+                              <img
+                                src={docUrl}
+                                alt={doc.name || `Doc ${idx + 1}`}
+                                className="w-10 h-10 rounded-lg object-cover border border-slate-300 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px] shrink-0">
+                                FILE
+                              </div>
+                            )}
+                            <span className="text-xs font-bold text-slate-800 truncate">
+                              {doc.name || `Document #${idx + 1}`}
+                            </span>
+                          </div>
+                          {docUrl && (
+                            <a
+                              href={docUrl}
+                              download={doc.name || `document-${idx + 1}`}
+                              className="px-2.5 py-1 bg-white hover:bg-emerald-50 border border-slate-300 rounded-lg text-[11px] font-bold text-emerald-800 shrink-0"
+                            >
+                              Download
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

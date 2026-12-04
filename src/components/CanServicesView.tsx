@@ -189,7 +189,7 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
   onChange,
   onRemove,
   error,
-  required = true,
+  required = false,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -216,7 +216,6 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
     <div>
       <label className="block text-xs font-bold text-slate-700 mb-1">
         <span>{tamilLabel ? `${tamilLabel} (${label})` : label}</span>
-        {required && <span className="text-red-500 ml-1">*</span>}
       </label>
       {file ? (
         <div className="flex items-center justify-between p-2.5 bg-emerald-50/80 border border-emerald-300 rounded-xl shadow-2xs">
@@ -374,39 +373,12 @@ export const CanServicesView: React.FC = () => {
     e.preventDefault();
     if (!selectedService) return;
 
-    const errors: Record<string, string> = {};
-
-    // 1. Proof: Aadhaar Card Photo
-    if (!aadhaarPhoto) {
-      errors.aadhaarPhoto = 'ஆதார் கார்டு போட்டோ பதிவேற்றம் செய்க (Aadhaar Card Photo Proof is required).';
-    }
-
-    // 2. Aadhaar Card Number (12 digits)
     const cleanAadhaar = formData.aadhaarNumber.replace(/\D/g, '');
-    if (cleanAadhaar.length !== 12) {
-      errors.aadhaarNumber = '12 இலக்க சரியான ஆதார் எண் தேவை (Aadhaar must be exactly 12 digits).';
-    }
-
-    // 3. Customer Contact Number (10 digits)
     const cleanPhone = formData.customerPhone.replace(/\D/g, '');
-    if (cleanPhone.length < 10) {
-      errors.customerPhone = '10 இலக்க மொபைல் எண் தேவை (10-digit customer phone number required).';
-    }
-
-    // 4. Need Type
-    if (!formData.needType.trim()) {
-      errors.needType = 'தேவை விவரங்களை உள்ளிடவும் (Need Type / Details are required).';
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      return;
-    }
-
     setFieldErrors({});
 
     const fee = getServicePrice(selectedService.id);
-    const applicantIdentifier = `Aadhaar: ${cleanAadhaar}`;
+    const applicantIdentifier = cleanAadhaar ? `Aadhaar: ${cleanAadhaar}` : (cleanPhone ? `Citizen (${cleanPhone})` : 'Citizen');
 
     // Prompt UPI QR payment modal before completing submission
     openPaymentDialog({
@@ -936,15 +908,13 @@ export const CanServicesView: React.FC = () => {
                         setFieldErrors({ ...fieldErrors, aadhaarPhoto: '' });
                       }}
                       onRemove={() => setAadhaarPhoto(null)}
-                      error={fieldErrors.aadhaarPhoto}
-                      required
-                    />
+                      error={fieldErrors.aadhaarPhoto}/>
                   </div>
 
                   {/* 2. Aadhaar Card Number (12 Digits) */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      ஆதார் கார்டு எண் (Aadhaar Card Number) <span className="text-red-500">*</span>
+                      ஆதார் கார்டு எண் (Aadhaar Card Number)
                     </label>
                     <div className="relative">
                       <Fingerprint className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -968,7 +938,7 @@ export const CanServicesView: React.FC = () => {
                   {/* 3. Customer Contact Number (10 Digits) */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      கஸ்டமர் தொடர்பு எண் (Customer Contact Number) <span className="text-red-500">*</span>
+                      கஸ்டமர் தொடர்பு எண் (Customer Contact Number)
                     </label>
                     <div className="relative">
                       <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1012,7 +982,7 @@ export const CanServicesView: React.FC = () => {
                   {/* 4. Need Type (Context-aware requirement details) */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {selectedService.needTypeLabel} <span className="text-red-500">*</span>
+                      {selectedService.needTypeLabel}
                     </label>
                     <textarea
                       rows={3}

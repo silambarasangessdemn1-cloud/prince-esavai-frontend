@@ -28,7 +28,7 @@ export interface WalletCheckoutModalProps {
     transactionId: string;
     paidAmount: number;
     paymentMethod: string;
-  }) => void;
+  }) => void | Promise<void>;
 }
 
 export const WalletCheckoutModal: React.FC<WalletCheckoutModalProps> = ({
@@ -88,11 +88,29 @@ export const WalletCheckoutModal: React.FC<WalletCheckoutModalProps> = ({
 
       await refreshWalletBalance();
 
-      onConfirmPayment({
-        transactionId: res.transactionId,
-        paidAmount: amount,
-        paymentMethod: 'Wallet Balance',
-      });
+      try {
+        await onConfirmPayment({
+          transactionId: res.transactionId,
+          paidAmount: amount,
+          paymentMethod: 'Wallet Balance',
+        });
+      } catch (submitErr: any) {
+        // Submission failed AFTER wallet debit: automatically refund the debited amount
+        try {
+          await walletApi.refundFailedDebit(
+            res.transactionId,
+            submitErr?.message || 'Service form submission failed'
+          );
+          await refreshWalletBalance();
+          setErrorMsg(
+            `Application failed (${submitErr?.message || 'Server error'}). ₹${amount.toFixed(2)} has been automatically refunded to your wallet.`
+          );
+        } catch {
+          setErrorMsg(
+            `Application failed and auto-refund could not complete. Please contact support with Transaction ID: ${res.transactionId}`
+          );
+        }
+      }
     } catch (err: any) {
       setErrorMsg(err.message || 'Payment deduction failed. Please check your balance.');
     } finally {

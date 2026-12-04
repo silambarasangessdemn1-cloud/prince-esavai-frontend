@@ -313,37 +313,14 @@ export const DrivingServicesView: React.FC = () => {
     e.preventDefault();
     if (!selectedService) return;
 
-    const errors: Record<string, string> = {};
-
-    if (!formData.applicantName.trim()) {
-      errors.applicantName = 'Applicant full name is required.';
-    }
-
     const cleanPhone = formData.applicantPhone.replace(/\D/g, '');
-    if (cleanPhone.length < 10) {
-      errors.applicantPhone = 'Please provide a valid 10-digit mobile number.';
-    }
-
-    if (selectedService.requiresExistingDl && !formData.drivingLicenseNumber.trim()) {
-      errors.drivingLicenseNumber = 'Driving License Number is required for this service.';
-    }
-
-    if (formData.aadhaarNumber && formData.aadhaarNumber.replace(/\D/g, '').length !== 12) {
-      errors.aadhaarNumber = 'Aadhaar must be exactly 12 digits.';
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      return;
-    }
-
     const fee = getServicePrice(selectedService.id);
 
     openPaymentDialog({
       serviceName: selectedService.name,
       categoryLabel: 'DRIVING SERVICES',
       amount: fee,
-      applicantName: formData.applicantName.trim(),
+      applicantName: formData.applicantName.trim() || 'Citizen',
       applicantPhone: cleanPhone,
       onConfirmed: async (paymentDetails) => {
         setIsSubmitting(true);
@@ -1062,7 +1039,7 @@ export const DrivingServicesView: React.FC = () => {
                   {selectedService.requiresExistingDl && (
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Existing Driving License (DL) Number <span className="text-red-500">*</span>
+                        Existing Driving License (DL) Number
                       </label>
                       <div className="relative">
                         <CreditCard className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1075,9 +1052,7 @@ export const DrivingServicesView: React.FC = () => {
                             setFieldErrors({ ...fieldErrors, drivingLicenseNumber: '' });
                           }}
                           placeholder="e.g. TN-01-2018-0012345"
-                          className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-sm font-mono font-bold uppercase focus:border-emerald-500 outline-hidden"
-                          required
-                        />
+                          className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg text-sm font-mono font-bold uppercase focus:border-emerald-500 outline-hidden"/>
                       </div>
                       {fieldErrors.drivingLicenseNumber && (
                         <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.drivingLicenseNumber}</p>
@@ -1089,7 +1064,7 @@ export const DrivingServicesView: React.FC = () => {
                   {selectedService.id === 'permanent-dl-apply' && (
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Valid Learner License (LL) Number <span className="text-red-500">*</span>
+                        Valid Learner License (LL) Number
                       </label>
                       <input
                         type="text"
@@ -1097,9 +1072,7 @@ export const DrivingServicesView: React.FC = () => {
                         value={formData.learnerLicenseNumber}
                         onChange={(e) => setFormData({ ...formData, learnerLicenseNumber: e.target.value.toUpperCase() })}
                         placeholder="e.g. TN-54/LL/001245/2026"
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono font-bold uppercase focus:border-emerald-500 outline-hidden"
-                        required
-                      />
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono font-bold uppercase focus:border-emerald-500 outline-hidden"/>
                     </div>
                   )}
 
@@ -1140,7 +1113,7 @@ export const DrivingServicesView: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Applicant Full Name <span className="text-red-500">*</span>
+                        Applicant Full Name
                       </label>
                       <div className="relative">
                         <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1152,9 +1125,7 @@ export const DrivingServicesView: React.FC = () => {
                             setFieldErrors({ ...fieldErrors, applicantName: '' });
                           }}
                           placeholder="Full Name as on Aadhaar"
-                          className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"
-                          required
-                        />
+                          className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"/>
                       </div>
                       {fieldErrors.applicantName && (
                         <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.applicantName}</p>
@@ -1232,7 +1203,7 @@ export const DrivingServicesView: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Mobile Number <span className="text-red-500">*</span>
+                        Mobile Number
                       </label>
                       <div className="relative">
                         <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1245,9 +1216,7 @@ export const DrivingServicesView: React.FC = () => {
                             setFieldErrors({ ...fieldErrors, applicantPhone: '' });
                           }}
                           placeholder="10-digit mobile"
-                          className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"
-                          required
-                        />
+                          className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"/>
                       </div>
                       {fieldErrors.applicantPhone && (
                         <p className="text-[11px] text-red-600 font-bold mt-1">{fieldErrors.applicantPhone}</p>
@@ -1295,16 +1264,14 @@ export const DrivingServicesView: React.FC = () => {
                   {selectedService.id === 'change-address-dl' && (
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        New Residential Address (Door No, Street, Landmark, Pincode) <span className="text-red-500">*</span>
+                        New Residential Address (Door No, Street, Landmark, Pincode)
                       </label>
                       <textarea
                         rows={2}
                         value={formData.newAddress}
                         onChange={(e) => setFormData({ ...formData, newAddress: e.target.value })}
                         placeholder="Enter full new residential address as per Aadhaar/Voter proof"
-                        className="w-full p-2.5 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"
-                        required
-                      />
+                        className="w-full p-2.5 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"/>
                     </div>
                   )}
 

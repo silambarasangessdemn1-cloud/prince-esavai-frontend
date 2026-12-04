@@ -135,7 +135,7 @@ export const DeathCertificateForm: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Name <span className="text-red-500">*</span>
+                Name
               </label>
               <input
                 type="text"
@@ -143,14 +143,12 @@ export const DeathCertificateForm: React.FC = () => {
                 value={formData.name}
                 onChange={handleInputChange}
                 placeholder="Enter name"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Gender <span className="text-red-500">*</span>
+                Gender
               </label>
               <select
                 name="gender"
@@ -166,21 +164,19 @@ export const DeathCertificateForm: React.FC = () => {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Date of Death <span className="text-red-500">*</span>
+                Date of Death
               </label>
               <input
                 type="date"
                 name="dateOfDeath"
                 value={formData.dateOfDeath}
                 onChange={handleInputChange}
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Place of Death <span className="text-red-500">*</span>
+                Place of Death
               </label>
               <select
                 name="placeOfDeath"
@@ -210,7 +206,7 @@ export const DeathCertificateForm: React.FC = () => {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Mobile No. <span className="text-red-500">*</span>
+                Mobile No.
               </label>
               <input
                 type="tel"
@@ -219,14 +215,12 @@ export const DeathCertificateForm: React.FC = () => {
                 value={formData.mobileNo}
                 onChange={handleInputChange}
                 placeholder="Mobile No."
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
 
             <div className="sm:col-span-3">
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                District <span className="text-red-500">*</span>
+                District
               </label>
               <input
                 type="text"
@@ -234,9 +228,7 @@ export const DeathCertificateForm: React.FC = () => {
                 value={formData.district}
                 onChange={handleInputChange}
                 placeholder="Enter District"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
           </div>
 

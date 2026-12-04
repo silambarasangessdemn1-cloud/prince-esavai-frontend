@@ -252,21 +252,7 @@ export const AadhaarCorrectionsView: React.FC = () => {
     setFieldErrors({});
     setSubmitSuccess(null);
 
-    const cleanAadhaar = formData.aadhaarNumber.replace(/\D/g, '');
-    if (cleanAadhaar.length !== 12) {
-      setFieldErrors({ aadhaarNumber: 'Please enter a valid 12-digit Aadhaar number.' });
-      return;
-    }
-    if (!formData.applicantName.trim()) {
-      setFieldErrors({ applicantName: 'Applicant name is required.' });
-      return;
-    }
     const cleanPhone = formData.applicantPhone.replace(/\D/g, '');
-    if (cleanPhone.length < 10) {
-      setFieldErrors({ applicantPhone: 'Please enter a valid 10-digit mobile number.' });
-      return;
-    }
-
     const fee = getServicePrice(selectedService.id);
 
     // Prompt UPI QR payment modal before completing Aadhaar submission
@@ -274,7 +260,7 @@ export const AadhaarCorrectionsView: React.FC = () => {
       serviceName: selectedService.name,
       categoryLabel: 'AADHAAR SERVICES',
       amount: fee,
-      applicantName: formData.applicantName.trim(),
+      applicantName: formData.applicantName.trim() || 'Citizen',
       applicantPhone: cleanPhone,
       onConfirmed: async (paymentDetails) => {
         setIsSubmitting(true);
@@ -1044,7 +1030,7 @@ export const AadhaarCorrectionsView: React.FC = () => {
                   {/* Aadhaar Number */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      12-Digit Aadhaar Number <span className="text-red-500">*</span>
+                      12-Digit Aadhaar Number
                     </label>
                     <div className="relative">
                       <Fingerprint className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -1056,9 +1042,7 @@ export const AadhaarCorrectionsView: React.FC = () => {
                           setFormData({ ...formData, aadhaarNumber: e.target.value.replace(/\D/g, '') })
                         }
                         placeholder="12 Digit Aadhaar Number"
-                        className="w-full pl-10 pr-3.5 py-2 sm:py-2.5 border border-slate-300 rounded-lg text-sm font-mono tracking-widest font-medium focus:border-emerald-500 outline-hidden"
-                        required
-                      />
+                        className="w-full pl-10 pr-3.5 py-2 sm:py-2.5 border border-slate-300 rounded-lg text-sm font-mono tracking-widest font-medium focus:border-emerald-500 outline-hidden"/>
                     </div>
                     {fieldErrors.aadhaarNumber && (
                       <p className="text-[11px] text-rose-600 font-bold mt-1">{fieldErrors.aadhaarNumber}</p>
@@ -1069,7 +1053,7 @@ export const AadhaarCorrectionsView: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Applicant Name <span className="text-red-500">*</span>
+                        Applicant Name
                       </label>
                       <div className="relative">
                         <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -1078,9 +1062,7 @@ export const AadhaarCorrectionsView: React.FC = () => {
                           value={formData.applicantName}
                           onChange={(e) => setFormData({ ...formData, applicantName: e.target.value })}
                           placeholder="Enter Applicant Name"
-                          className="w-full pl-10 pr-3.5 py-2 sm:py-2.5 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"
-                          required
-                        />
+                          className="w-full pl-10 pr-3.5 py-2 sm:py-2.5 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"/>
                       </div>
                       {fieldErrors.applicantName && (
                         <p className="text-[11px] text-rose-600 font-bold mt-1">{fieldErrors.applicantName}</p>
@@ -1089,7 +1071,7 @@ export const AadhaarCorrectionsView: React.FC = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Mobile Number <span className="text-red-500">*</span>
+                        Mobile Number
                       </label>
                       <div className="relative">
                         <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -1101,9 +1083,7 @@ export const AadhaarCorrectionsView: React.FC = () => {
                             setFormData({ ...formData, applicantPhone: e.target.value.replace(/\D/g, '') })
                           }
                           placeholder="Enter Mobile No"
-                          className="w-full pl-10 pr-3.5 py-2 sm:py-2.5 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"
-                          required
-                        />
+                          className="w-full pl-10 pr-3.5 py-2 sm:py-2.5 border border-slate-300 rounded-lg text-sm font-medium focus:border-emerald-500 outline-hidden"/>
                       </div>
                       {fieldErrors.applicantPhone && (
                         <p className="text-[11px] text-rose-600 font-bold mt-1">{fieldErrors.applicantPhone}</p>
@@ -1114,16 +1094,14 @@ export const AadhaarCorrectionsView: React.FC = () => {
                   {/* Issue Description / Instructions */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Issue Description / Specific Details <span className="text-red-500">*</span>
+                      Issue Description / Specific Details
                     </label>
                     <textarea
                       rows={3}
                       value={formData.issueDescription}
                       onChange={(e) => setFormData({ ...formData, issueDescription: e.target.value })}
                       placeholder="Specify the exact change needed..."
-                      className="w-full p-2.5 sm:p-3 border border-slate-300 rounded-lg text-xs sm:text-sm font-medium focus:border-emerald-500 outline-hidden resize-none"
-                      required
-                    />
+                      className="w-full p-2.5 sm:p-3 border border-slate-300 rounded-lg text-xs sm:text-sm font-medium focus:border-emerald-500 outline-hidden resize-none"/>
                   </div>
 
                   {/* Service Fee Summary Box */}

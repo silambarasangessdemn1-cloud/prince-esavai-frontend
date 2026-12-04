@@ -41,11 +41,13 @@ interface AppContextType {
     applicantName: string;
     applicantPhone: string;
     onConfirmed: (paymentDetails: {
-      utrNumber: string;
+      utrNumber?: string;
+      transactionId?: string;
       paidAmount: number;
-      upiIdUsed: string;
+      upiIdUsed?: string;
+      paymentMethod?: string;
       paymentScreenshot?: string;
-    }) => void;
+    }) => void | Promise<void>;
   }) => void;
 
   // Post-Payment Success Bilingual Popup
@@ -237,7 +239,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       paymentMethod?: string;
       upiIdUsed?: string;
       paymentScreenshot?: string;
-    }) => void;
+    }) => void | Promise<void>;
   } | null>(null);
 
   const openPaymentDialog = (params: {
@@ -248,7 +250,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ticketNumber?: string;
     applicantName: string;
     applicantPhone: string;
-    onConfirmed: (details: any) => void;
+    onConfirmed: (details: any) => void | Promise<void>;
   }) => {
     const fee = params.amount !== undefined ? params.amount : (params.serviceId ? getServicePrice(params.serviceId) : 50);
     setPaymentDialogParams({
@@ -260,9 +262,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       applicantPhone: params.applicantPhone,
       serviceId: params.serviceId,
       ticketNumber: params.ticketNumber,
-      onConfirmed: (details) => {
+      onConfirmed: async (details) => {
+        await params.onConfirmed(details);
         setPaymentDialogParams(null);
-        params.onConfirmed(details);
       },
     });
   };

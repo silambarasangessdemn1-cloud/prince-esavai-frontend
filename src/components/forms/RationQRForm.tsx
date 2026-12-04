@@ -145,7 +145,7 @@ export const RationQRForm: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Applicant Name <span className="text-red-500">*</span>
+                Applicant Name
               </label>
               <input
                 type="text"
@@ -153,14 +153,12 @@ export const RationQRForm: React.FC = () => {
                 value={formData.applicantName}
                 onChange={handleInputChange}
                 placeholder="Enter Applicant Name"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                TN Ration Card No <span className="text-red-500">*</span>
+                TN Ration Card No
               </label>
               <input
                 type="text"
@@ -169,14 +167,12 @@ export const RationQRForm: React.FC = () => {
                 value={formData.rationCardNumber}
                 onChange={handleInputChange}
                 placeholder="12 Digit RC No"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-mono font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-mono font-medium"/>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Mobile Number <span className="text-red-500">*</span>
+                Mobile Number
               </label>
               <input
                 type="tel"
@@ -185,9 +181,7 @@ export const RationQRForm: React.FC = () => {
                 value={formData.mobileNumber}
                 onChange={handleInputChange}
                 placeholder="10 Digit mobile no"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
-                required
-              />
+                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"/>
             </div>
           </div>
 

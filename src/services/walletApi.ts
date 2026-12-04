@@ -239,6 +239,35 @@ export const walletApi = {
   },
 
   /**
+   * Auto-refund a debited wallet transaction if the service form submission failed
+   */
+  async refundFailedDebit(
+    transactionId: string,
+    reason?: string
+  ): Promise<{
+    refundTransactionId: string;
+    updatedBalance: number;
+    refundedAmount: number;
+  }> {
+    const res = await fetch(`${WALLET_BASE}/refund`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ transactionId, reason }),
+    });
+
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || 'Failed to refund wallet transaction');
+    }
+
+    if (json.data?.updatedBalance !== undefined) {
+      localStorage.setItem('esevai_wallet_balance', String(json.data.updatedBalance));
+    }
+
+    return json.data;
+  },
+
+  /**
    * Admin: Get wallet overview metrics
    */
   async getAdminOverview(): Promise<any> {

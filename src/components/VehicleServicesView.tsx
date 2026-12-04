@@ -355,22 +355,14 @@ export const VehicleServicesView: React.FC = () => {
     e.preventDefault();
     if (!activeModalService) return;
 
-    if (!formData.vehicleNumber.trim()) {
-      setSubmitError('Vehicle Registration Number is required (e.g. TN 01 AB 1234).');
-      return;
-    }
-    if (!formData.ownerName.trim() || !formData.ownerPhone.trim()) {
-      setSubmitError('Owner name and 10-digit mobile number are required.');
-      return;
-    }
-
+    setSubmitError('');
     const fee = getServicePrice(activeModalService.id);
 
     openPaymentDialog({
       serviceName: activeModalService.name,
       categoryLabel: 'VEHICLE SERVICES',
       amount: fee,
-      applicantName: formData.ownerName.trim(),
+      applicantName: formData.ownerName.trim() || 'Citizen',
       applicantPhone: formData.ownerPhone.trim(),
       onConfirmed: async (paymentDetails) => {
         setIsSubmitting(true);
@@ -897,7 +889,6 @@ export const VehicleServicesView: React.FC = () => {
                       </label>
                       <input
                         type="text"
-                        required
                         value={formData.vehicleNumber}
                         onChange={(e) => setFormData({ ...formData, vehicleNumber: e.target.value.toUpperCase() })}
                         placeholder="e.g. TN 01 AB 1234"
@@ -966,7 +957,6 @@ export const VehicleServicesView: React.FC = () => {
                       </label>
                       <input
                         type="text"
-                        required
                         value={formData.ownerName}
                         onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
                         placeholder="As per RC book"
@@ -980,7 +970,6 @@ export const VehicleServicesView: React.FC = () => {
                       </label>
                       <input
                         type="tel"
-                        required
                         maxLength={10}
                         value={formData.ownerPhone}
                         onChange={(e) => setFormData({ ...formData, ownerPhone: e.target.value })}
