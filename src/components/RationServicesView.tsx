@@ -24,6 +24,7 @@ import {
 import { ServiceIcon } from './ServiceIcon';
 import { useApp } from '../context/AppContext';
 import { paymentApi } from '../services/paymentApi';
+import { readFileAsCompressedDataUrl } from '../utils/compressImage';
 import confetti from 'canvas-confetti';
 import {
   rationApi,
@@ -241,22 +242,23 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    if (f.size > 8 * 1024 * 1024) {
-      alert('File size must be less than 8MB');
+    if (f.size > 10 * 1024 * 1024) {
+      alert('File size must be less than 10MB');
       return;
     }
-    const reader = new FileReader();
-    reader.onloadend = () => {
+    try {
+      const dataUrl = await readFileAsCompressedDataUrl(f);
       onChange({
         name: f.name,
-        dataUrl: reader.result as string,
+        dataUrl,
         size: f.size,
       });
-    };
-    reader.readAsDataURL(f);
+    } catch {
+      alert('Failed to read selected file. Please try another file.');
+    }
   };
 
   return (
@@ -374,6 +376,7 @@ export const RationServicesView: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Live Requests & Stats
   const [recentRequests, setRecentRequests] = useState<RationRequest[]>([]);
@@ -445,6 +448,7 @@ export const RationServicesView: React.FC = () => {
   const handleOpenService = (service: RationServiceCard) => {
     setSelectedService(service);
     setSubmitSuccess(null);
+    setSubmitError(null);
     setFieldErrors({});
     setFormData({
       aadhaarNumber: '',
@@ -659,8 +663,9 @@ export const RationServicesView: React.FC = () => {
       onConfirmed: async (paymentDetails) => {
         setIsSubmitting(true);
         setFieldErrors({});
+        setSubmitError(null);
 
-        const ticketNum = `RAT-${Date.now()}`;
+        const fallbackTicketNum = `RAT-${Date.now()}`;
 
         // Package all uploaded attachments
         const documentsList: Array<{ name: string; url: string; type?: string }> = [];
@@ -714,36 +719,6 @@ export const RationServicesView: React.FC = () => {
                 .filter(Boolean)
                 .join(' | ');
 
-        // Immediately add to local & history storage
-        addApplication({
-          serviceId: selectedService.id,
-          serviceName: selectedService.name,
-          applicantName: applicantIdentifier,
-          mobile: primaryPhone,
-          status: 'Under Review',
-          fee,
-          walletType: 'payments',
-          details: {
-            ...formData,
-            selectedCorrections: ft === 'correction_unified' ? selectedCorrections : undefined,
-            ticketNumber: ticketNum,
-            serviceType: selectedService.backendServiceType,
-            formType: selectedService.formType,
-          },
-          documents: documentsList as any,
-          remarks: `Payment of ₹${paymentDetails.paidAmount} submitted with UTR: ${paymentDetails.utrNumber}. Verification pending with TNPDS operator.`,
-          paidAmount: paymentDetails.paidAmount,
-          utrNumber: paymentDetails.utrNumber,
-          upiIdUsed: paymentDetails.upiIdUsed,
-          paymentScreenshot: paymentDetails.paymentScreenshot,
-          paymentMethod: 'UPI QR',
-          paymentStatus: 'Pending Verification',
-          paymentDate: new Date().toISOString(),
-        });
-
-        confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
-        setSubmitSuccess(ticketNum);
-
         try {
           const res = await rationApi.submitRequest({
             serviceType: selectedService.backendServiceType,
@@ -759,7 +734,44 @@ export const RationServicesView: React.FC = () => {
             priority: 'Medium',
           });
 
-          const finalTicket = res.success && res.ticketNumber ? res.ticketNumber : ticketNum;
+          if (!res.success) {
+            const msg =
+              res.errors?.map((errItem) => errItem.message).join(', ') ||
+              res.message ||
+              res.error ||
+              'Failed to submit application to server. Please try again.';
+            setSubmitError(msg);
+            return;
+          }
+
+          const finalTicket = res.ticketNumber || fallbackTicketNum;
+
+          // Persist to application history only after backend confirms
+          addApplication({
+            serviceId: selectedService.id,
+            serviceName: selectedService.name,
+            applicantName: applicantIdentifier,
+            mobile: primaryPhone,
+            status: 'Under Review',
+            fee,
+            walletType: 'payments',
+            details: {
+              ...formData,
+              selectedCorrections: ft === 'correction_unified' ? selectedCorrections : undefined,
+              ticketNumber: finalTicket,
+              serviceType: selectedService.backendServiceType,
+              formType: selectedService.formType,
+            },
+            documents: documentsList as any,
+            remarks: `Payment of ₹${paymentDetails.paidAmount} submitted with UTR: ${paymentDetails.utrNumber}. Verification pending with TNPDS operator.`,
+            paidAmount: paymentDetails.paidAmount,
+            utrNumber: paymentDetails.utrNumber,
+            upiIdUsed: paymentDetails.upiIdUsed,
+            paymentScreenshot: paymentDetails.paymentScreenshot,
+            paymentMethod: 'UPI QR',
+            paymentStatus: 'Pending Verification',
+            paymentDate: new Date().toISOString(),
+          });
 
           // Record payment in payments DB
           await paymentApi.submitPayment({
@@ -777,9 +789,11 @@ export const RationServicesView: React.FC = () => {
             status: 'Pending Verification',
           });
 
+          confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+          setSubmitSuccess(finalTicket);
           await loadRequestsAndStats();
         } catch (err: any) {
-          console.warn('Backend sync in background:', err);
+          setSubmitError(err?.message || 'Network error occurred while submitting. Please try again.');
         } finally {
           setIsSubmitting(false);
         }
@@ -1352,6 +1366,19 @@ export const RationServicesView: React.FC = () => {
                 </div>
               ) : (
                 <form onSubmit={handleFormSubmit} className="space-y-4 text-xs">
+                  {/* Backend Submission Error Alert */}
+                  {submitError && (
+                    <div className="p-3.5 bg-rose-50 border-2 border-rose-300 text-rose-800 rounded-xl font-bold flex items-start gap-2.5">
+                      <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                      <div>
+                        <span className="block text-xs font-black uppercase tracking-wide text-rose-900">
+                          Submission Failed / சமர்ப்பிக்க முடியவில்லை
+                        </span>
+                        <span className="text-xs font-semibold text-rose-700">{submitError}</span>
+                      </div>
+                    </div>
+                  )}
+
                   {/* General / Missing Field Alert */}
                   {Object.keys(fieldErrors).length > 0 && (
                     <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl font-bold flex items-center gap-2">

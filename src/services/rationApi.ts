@@ -24,7 +24,22 @@ async function apiFetch<T>(
     const opts: RequestInit = { method, headers: authHeaders() };
     if (body) opts.body = JSON.stringify(body);
     const res = await fetch(`${BASE}${path}`, opts);
-    const json = await res.json();
+    let json: any = {};
+    try {
+      json = await res.json();
+    } catch {
+      return {
+        success: false,
+        message: `Server returned status ${res.status}. Please try again.`,
+      };
+    }
+    if (!res.ok) {
+      return {
+        ...json,
+        success: false,
+        message: json?.message || json?.error || `Request failed with status ${res.status}`,
+      };
+    }
     return json;
   } catch (err: any) {
     return {

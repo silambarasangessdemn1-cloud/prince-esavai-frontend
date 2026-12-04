@@ -27,6 +27,7 @@ import {
 import { ServiceIcon } from './ServiceIcon';
 import { useApp } from '../context/AppContext';
 import { paymentApi } from '../services/paymentApi';
+import { readFileAsCompressedDataUrl } from '../utils/compressImage';
 import confetti from 'canvas-confetti';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -192,22 +193,23 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    if (f.size > 8 * 1024 * 1024) {
-      alert('File size must be less than 8MB');
+    if (f.size > 10 * 1024 * 1024) {
+      alert('File size must be less than 10MB');
       return;
     }
-    const reader = new FileReader();
-    reader.onloadend = () => {
+    try {
+      const dataUrl = await readFileAsCompressedDataUrl(f);
       onChange({
         name: f.name,
-        dataUrl: reader.result as string,
+        dataUrl,
         size: f.size,
       });
-    };
-    reader.readAsDataURL(f);
+    } catch {
+      alert('Failed to read selected file. Please try another file.');
+    }
   };
 
   return (
