@@ -252,14 +252,19 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className={`w-full py-3 px-3 border-2 border-dashed rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+            className={`w-full py-3 px-3 border-2 border-dashed rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
               error
                 ? 'border-red-400 bg-red-50/50 text-red-600'
                 : 'border-slate-300 hover:border-emerald-500 bg-slate-50/70 hover:bg-emerald-50/30 text-slate-600'
             }`}
           >
-            <Upload className="w-4 h-4 text-emerald-600" />
-            <span className="text-xs font-bold">Choose Proof Photo (Aadhaar Card Photo)</span>
+            <div className="flex items-center gap-2">
+              <Upload className="w-4 h-4 text-emerald-600" />
+              <span className="text-xs font-bold">Choose Proof Photo (Aadhaar Card Photo)</span>
+            </div>
+            <span className="text-[10px] font-medium text-slate-400">
+              Max 10MB • JPG, PNG or PDF
+            </span>
           </button>
           <input
             ref={inputRef}

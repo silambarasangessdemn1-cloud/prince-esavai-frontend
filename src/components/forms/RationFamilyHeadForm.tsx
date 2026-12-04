@@ -216,7 +216,7 @@ export const RationFamilyHeadForm: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
               <div>
                 <label className="flex items-center gap-1 text-xs font-bold text-slate-700 mb-1">
-                  <span>Aadhaar PDF</span>
+                  <span>Aadhaar PDF (Max 10MB)</span>
                   <Info className="w-4 h-4 text-slate-400" />
                 </label>
                 <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white">
@@ -237,7 +237,7 @@ export const RationFamilyHeadForm: React.FC = () => {
 
               <div>
                 <label className="flex items-center gap-1 text-xs font-bold text-slate-700 mb-1">
-                  <span>Ration Card PDF</span>
+                  <span>Ration Card PDF (Max 10MB)</span>
                   <Info className="w-4 h-4 text-slate-400" />
                 </label>
                 <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white">
@@ -258,7 +258,7 @@ export const RationFamilyHeadForm: React.FC = () => {
 
               <div>
                 <label className="flex items-center gap-1 text-xs font-bold text-slate-700 mb-1">
-                  <span>Photo</span>
+                  <span>Photo (Max 10MB)</span>
                   <Info className="w-4 h-4 text-slate-400" />
                 </label>
                 <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white">

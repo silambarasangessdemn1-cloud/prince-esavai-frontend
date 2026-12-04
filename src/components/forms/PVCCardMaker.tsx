@@ -119,7 +119,7 @@ export const PVCCardMaker: React.FC = () => {
                   Upload Card PDF or Front/Back Scan
                 </span>
                 <span className="text-[10px] text-slate-400">
-                  Supports .pdf, .jpg, .png (Auto Crop & Align)
+                  Max 10MB • Supports .pdf, .jpg, .png (Auto Crop & Align)
                 </span>
                 <input
                   type="file"
