@@ -133,8 +133,8 @@ export const WalletCheckoutModal: React.FC<WalletCheckoutModalProps> = ({
       // Create Cashfree PG Order on backend
       const orderData = await walletApi.createTopupOrder(customTopupAmount);
 
-      // Load Cashfree Web SDK
-      const cashfree = await getCashfreeInstance('sandbox');
+      // Load Cashfree Web SDK using backend-provided checkoutMode
+      const cashfree = await getCashfreeInstance(orderData.checkoutMode);
 
       // Launch Cashfree checkout popup
       const checkoutResult = await cashfree.checkout({

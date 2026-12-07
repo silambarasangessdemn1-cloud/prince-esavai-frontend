@@ -9,6 +9,7 @@ import {
   List,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { readFileAsCompressedDataUrl } from '../../utils/compressImage';
 
 interface GenericServiceFormProps {
   service: ServiceItem;
@@ -29,6 +30,7 @@ export const GenericServiceForm: React.FC<GenericServiceFormProps> = ({ service 
   const [documentId, setDocumentId] = useState('');
   const [district, setDistrict] = useState('Salem');
   const [remarks, setRemarks] = useState('');
+  const [attachedDocs, setAttachedDocs] = useState<Array<{ name: string; url: string; type?: string }>>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -79,6 +81,7 @@ export const GenericServiceForm: React.FC<GenericServiceFormProps> = ({ service 
             status: 'Under Review',
             fee: serviceFee,
             walletType: service.walletType,
+            documents: attachedDocs as any,
             details: {
               documentId,
               district,
@@ -206,6 +209,48 @@ export const GenericServiceForm: React.FC<GenericServiceFormProps> = ({ service 
                 className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 outline-hidden font-medium"
               />
             </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Upload Supporting Photos / Documents (Optional)
+              </label>
+              <input
+                type="file"
+                accept="image/*,.pdf"
+                multiple
+                onChange={async (e) => {
+                  const files = Array.from(e.target.files || []);
+                  const converted = await Promise.all(
+                    files.map(async (file) => ({
+                      name: file.name,
+                      url: await readFileAsCompressedDataUrl(file),
+                      type: file.type,
+                    }))
+                  );
+                  setAttachedDocs((prev) => [...prev, ...converted]);
+                }}
+                className="w-full px-3 py-2 border border-dashed border-slate-300 rounded-lg text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
+              />
+              {attachedDocs.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {attachedDocs.map((doc, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-200 rounded-md text-xs font-semibold text-emerald-800"
+                    >
+                      <span>{doc.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => setAttachedDocs((prev) => prev.filter((_, i) => i !== idx))}
+                        className="text-rose-600 hover:text-rose-800 font-bold ml-1 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Banner */}
@@ -238,6 +283,7 @@ export const GenericServiceForm: React.FC<GenericServiceFormProps> = ({ service 
                 setMobileNumber('');
                 setDocumentId('');
                 setRemarks('');
+                setAttachedDocs([]);
                 setErrorMsg('');
               }}
               className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-sm font-bold transition-all cursor-pointer"

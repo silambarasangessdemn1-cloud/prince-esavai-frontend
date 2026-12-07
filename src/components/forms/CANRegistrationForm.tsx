@@ -8,6 +8,7 @@ import {
   Info,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { readFileAsCompressedDataUrl } from '../../utils/compressImage';
 
 export const CANRegistrationForm: React.FC = () => {
   const {
@@ -99,10 +100,20 @@ export const CANRegistrationForm: React.FC = () => {
       amount: fee,
       applicantName: formData.applicantName,
       applicantPhone: formData.applicantMobile,
-      onConfirmed: (paymentDetails) => {
+      onConfirmed: async (paymentDetails) => {
         setIsSubmitting(true);
-        setTimeout(() => {
-          const newApp = addApplication({
+        try {
+          const docs: Array<{ name: string; url: string; type?: string }> = [];
+          if (aadhaarFile) {
+            const url = await readFileAsCompressedDataUrl(aadhaarFile);
+            docs.push({ name: `Aadhaar Card (${aadhaarFile.name})`, url, type: aadhaarFile.type });
+          }
+          if (rationFile) {
+            const url = await readFileAsCompressedDataUrl(rationFile);
+            docs.push({ name: `Ration Card (${rationFile.name})`, url, type: rationFile.type });
+          }
+
+          addApplication({
             serviceId: 'can-registration',
             serviceName: 'CAN Registration Tamil Nadu',
             applicantName: formData.applicantName,
@@ -110,6 +121,7 @@ export const CANRegistrationForm: React.FC = () => {
             status: 'Under Review',
             fee,
             walletType: 'payments',
+            documents: docs as any,
             details: {
               ...formData,
             },
@@ -124,8 +136,9 @@ export const CANRegistrationForm: React.FC = () => {
           });
 
           confetti({ particleCount: 70, spread: 60 });
+        } finally {
           setIsSubmitting(false);
-        }, 400);
+        }
       },
     });
   };

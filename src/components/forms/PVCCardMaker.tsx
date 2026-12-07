@@ -43,6 +43,9 @@ export const PVCCardMaker: React.FC = () => {
         status: 'Completed',
         fee: 0,
         walletType: 'payments',
+        documents: uploadedImage
+          ? ([{ name: 'PVC Card Photo / Scan', url: uploadedImage, type: 'image/png' }] as any)
+          : [],
         details: {
           cardType,
           cardHolderName,

@@ -21,6 +21,7 @@ export const AdminPortalWrapper: React.FC<AdminPortalWrapperProps> = ({
   const [activeQueue, setActiveQueue] = useState<AdminQueue>('dashboard');
   const [quickTab, setQuickTab] = useState<AdminQuickTab>('all');
   const [counts, setCounts] = useState<AdminQueueCounts>({
+    applications: 0,
     aadhaar: 0,
     pan: 0,
     voter: 0,

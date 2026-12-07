@@ -161,6 +161,8 @@ export const walletApi = {
     orderId: string;
     paymentSessionId: string;
     orderAmount: number;
+    currency?: string;
+    checkoutMode: 'sandbox' | 'production';
   }> {
     const res = await fetch(`${WALLET_BASE}/topup/create-order`, {
       method: 'POST',

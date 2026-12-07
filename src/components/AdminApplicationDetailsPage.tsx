@@ -28,6 +28,9 @@ import {
   Hash,
   QrCode,
   XCircle,
+  Eye,
+  ZoomIn,
+  X,
 } from 'lucide-react';
 import { AdminQueue } from './AdminSidebar';
 import { aadhaarApi } from '../services/aadhaarApi';
@@ -36,6 +39,7 @@ import { voterApi } from '../services/voterApi';
 import { rationApi } from '../services/rationApi';
 import { drivingApi } from '../services/drivingApi';
 import { vehicleApi } from '../services/vehicleApi';
+import { applicationApi } from '../services/applicationApi';
 import { paymentApi } from '../services/paymentApi';
 import { syncTicketStatusToLocal } from '../utils/statusSync';
 
@@ -50,6 +54,8 @@ interface AdminApplicationDetailsPageProps {
 
 const STATUS_CONFIG: Record<string, { label: string; badge: string; dot: string }> = {
   Pending: { label: 'Pending', badge: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-amber-500' },
+  'Under Review': { label: 'Under Review', badge: 'bg-purple-50 text-purple-800 border-purple-200', dot: 'bg-purple-500' },
+  'In Process': { label: 'In Process', badge: 'bg-blue-50 text-blue-800 border-blue-200', dot: 'bg-blue-500' },
   'In Progress': { label: 'In Progress', badge: 'bg-blue-50 text-blue-800 border-blue-200', dot: 'bg-blue-500' },
   Scheduled: { label: 'Scheduled', badge: 'bg-purple-50 text-purple-800 border-purple-200', dot: 'bg-purple-500' },
   'Pending Docs': { label: 'Pending Docs', badge: 'bg-orange-50 text-orange-800 border-orange-200', dot: 'bg-orange-500' },
@@ -61,6 +67,11 @@ const STATUS_CONFIG: Record<string, { label: string; badge: string; dot: string 
 };
 
 const QUEUE_METADATA: Partial<Record<AdminQueue, { title: string; subtitle: string; icon: React.FC<{ className?: string }> }>> = {
+  applications: {
+    title: 'Citizen Form Application Dossier',
+    subtitle: 'Complete Submitted Form Data, Uploaded Photos, Documents & Payment Proof',
+    icon: FileText,
+  },
   aadhaar: {
     title: 'Aadhaar Service Dossier',
     subtitle: 'UIDAI Citizen Identity & Demographic / Biometric Service Request',
@@ -103,13 +114,15 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
 }) => {
   const [ticket, setTicket] = useState<any>(initialTicket);
   const [copiedText, setCopiedText] = useState<string | null>(null);
+  const [previewMedia, setPreviewMedia] = useState<{ url: string; name: string } | null>(null);
 
   // Status Processing Form States
   const [status, setStatus] = useState<string>(
     initialTicket.status || (type === 'pan' ? 'Pending' : 'Pending')
   );
-  const [remarks, setRemarks] = useState<string>(initialTicket.resolutionRemarks || '');
+  const [remarks, setRemarks] = useState<string>(initialTicket.resolutionRemarks || initialTicket.remarks || '');
   const [ackNumber, setAckNumber] = useState<string>(
+    initialTicket.ackNumber ||
     initialTicket.officialAckNumber ||
     initialTicket.vahanAckNumber ||
     initialTicket.sarathiAckNumber ||
@@ -306,6 +319,31 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
         } else {
           setFeedback({ type: 'error', message: res.message || 'Failed to update Vehicle status.' });
         }
+      } else if (type === 'applications') {
+        const mappedStatus =
+          status === 'Resolved'
+            ? 'Completed'
+            : status === 'In Progress'
+            ? 'In Process'
+            : status === 'Scheduled' || status === 'Pending Docs'
+            ? 'In Process'
+            : status === 'Closed'
+            ? 'Completed'
+            : status;
+        res = await applicationApi.updateStatus(
+          ticket._id || ticket.tokenNumber,
+          mappedStatus,
+          remarks,
+          ackNumber
+        );
+        if (res.success && res.data) {
+          setTicket(res.data);
+          syncTicketStatusToLocal(ticket.tokenNumber || ticket._id, mappedStatus, remarks, ackNumber);
+          setFeedback({ type: 'success', message: `Application status updated to "${mappedStatus}" successfully!` });
+          onRefreshQueue();
+        } else {
+          setFeedback({ type: 'error', message: res.message || 'Failed to update application status.' });
+        }
       }
     } catch (err: any) {
       setFeedback({ type: 'error', message: err?.message || 'Unexpected network error occurred.' });
@@ -326,7 +364,7 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
     ticket.ownerName ||
     'Applicant';
 
-  const citizenPhone = ticket.contactNumber || ticket.phone || ticket.mobileNumber || '';
+  const citizenPhone = ticket.contactNumber || ticket.phone || ticket.mobileNumber || ticket.applicantPhone || ticket.mobile || ticket.ownerPhone || '';
   const citizenEmail = ticket.email || ticket.applicantEmail || '';
   const citizenAddress =
     ticket.address ||
@@ -353,7 +391,7 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
           <div className="hidden sm:flex items-center gap-2 text-xs text-slate-600 font-medium">
             <span className="capitalize">{type} Queue</span>
             <span>/</span>
-            <span className="font-mono font-bold text-slate-900">{ticket.ticketNumber || ticket._id}</span>
+            <span className="font-mono font-bold text-slate-900">{ticket.ticketNumber || ticket.tokenNumber || ticket._id}</span>
           </div>
         </div>
 
@@ -559,15 +597,30 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
 
               {paymentRecord.paymentScreenshot && (
                 <div className="pt-2">
-                  <span className="text-xs font-bold text-slate-600 block mb-1">
-                    Uploaded Payment Receipt Proof:
+                  <span className="text-xs font-bold text-slate-600 block mb-1.5">
+                    Uploaded Payment Receipt Proof (Click to zoom):
                   </span>
-                  <img
-                    src={paymentRecord.paymentScreenshot}
-                    alt="Receipt Proof"
-                    className="w-32 h-32 object-cover rounded-xl border border-slate-200 cursor-pointer hover:opacity-90"
-                    onClick={() => window.open(paymentRecord.paymentScreenshot, '_blank')}
-                  />
+                  <div className="inline-flex items-center gap-3">
+                    <div
+                      onClick={() =>
+                        setPreviewMedia({
+                          url: paymentRecord.paymentScreenshot,
+                          name: `Payment Proof (${paymentRecord.utrNumber || ticket.tokenNumber || 'Receipt'})`,
+                        })
+                      }
+                      className="relative group cursor-pointer rounded-xl overflow-hidden border border-slate-200 w-36 h-36 bg-slate-50"
+                    >
+                      <img
+                        src={paymentRecord.paymentScreenshot}
+                        alt="Receipt Proof"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-1">
+                        <ZoomIn className="w-4 h-4" />
+                        <span>View Full</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -1036,6 +1089,86 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
               </div>
             )}
 
+            {/* UNIFIED APPLICATION / SUBMITTED FORM DATA */}
+            {(type === 'applications' || (ticket.details && typeof ticket.details === 'object' && Object.keys(ticket.details).length > 0)) && (
+              <div className="space-y-4">
+                {type === 'applications' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl sm:col-span-2">
+                      <span className="text-[10px] uppercase font-bold text-emerald-800 block">Service Applied</span>
+                      <div className="font-bold text-emerald-950 text-sm mt-1">{ticket.serviceName || 'Citizen Service'}</div>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Category / Service ID</span>
+                      <div className="font-mono font-bold text-slate-800 text-xs mt-1">
+                        {ticket.category || 'General'} • {ticket.serviceId || '---'}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {ticket.details && typeof ticket.details === 'object' && Object.keys(ticket.details).length > 0 ? (
+                  <div className="space-y-2">
+                    <span className="text-[10px] uppercase font-bold text-slate-500 block tracking-wider">
+                      Submitted Form Fields ({Object.keys(ticket.details).length} Entries)
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {Object.entries(ticket.details).map(([key, rawVal]) => {
+                        if (rawVal === undefined || rawVal === null || rawVal === '') return null;
+                        const label = key
+                          .replace(/([A-Z])/g, ' $1')
+                          .replace(/[_-]+/g, ' ')
+                          .replace(/^\w/, (c) => c.toUpperCase())
+                          .trim();
+                        const displayVal =
+                          typeof rawVal === 'object' ? JSON.stringify(rawVal, null, 2) : String(rawVal);
+
+                        return (
+                          <div
+                            key={key}
+                            className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-start justify-between gap-2"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <span className="text-[10px] uppercase font-bold text-slate-400 block truncate" title={label}>
+                                {label}
+                              </span>
+                              <div className="font-semibold text-slate-900 text-xs mt-1 break-words whitespace-pre-wrap">
+                                {displayVal}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(displayVal, `detail-${key}`)}
+                              className="p-1 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
+                              title={`Copy ${label}`}
+                            >
+                              {copiedText === `detail-${key}` ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  type === 'applications' && (
+                    <div className="p-4 bg-slate-50 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">
+                      No additional form fields recorded.
+                    </div>
+                  )
+                )}
+
+                {ticket.remarks && (
+                  <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl">
+                    <span className="text-[10px] uppercase font-bold text-amber-800 block">Citizen / System Remarks</span>
+                    <p className="text-xs text-amber-950 font-medium mt-1">{ticket.remarks}</p>
+                  </div>
+                )}
+              </div>
+            )}
 
           </div>
 
@@ -1058,19 +1191,42 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
                 {ticket.documents.map((doc: any, idx: number) => {
                   const docName = typeof doc === 'string' ? doc : doc.name || doc.fileName || `Document #${idx + 1}`;
                   const docUrl = typeof doc === 'string' ? doc : doc.url || doc.path || '#';
-                  const isImage = typeof docUrl === 'string' && docUrl.startsWith('data:image/');
+                  const isImage =
+                    typeof docUrl === 'string' &&
+                    (docUrl.startsWith('data:image/') || /\.(png|jpe?g|webp|gif|bmp|svg)(\?.*)?$/i.test(docUrl));
+                  const isPdf =
+                    typeof docUrl === 'string' &&
+                    (docUrl.startsWith('data:application/pdf') || /\.pdf(\?.*)?$/i.test(docUrl));
                   return (
                     <div
                       key={idx}
                       className="p-3.5 bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-xl flex flex-col gap-2.5 transition-colors"
                     >
-                      {isImage && (
-                        <img
-                          src={docUrl}
-                          alt={docName}
-                          className="w-full h-32 object-cover rounded-lg border border-slate-200 bg-white"
-                        />
-                      )}
+                      {isImage ? (
+                        <div
+                          onClick={() => setPreviewMedia({ url: docUrl, name: docName })}
+                          className="relative group cursor-pointer rounded-lg overflow-hidden border border-slate-200 bg-white"
+                        >
+                          <img
+                            src={docUrl}
+                            alt={docName}
+                            className="w-full h-36 object-cover group-hover:scale-105 transition-transform"
+                          />
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-1.5">
+                            <ZoomIn className="w-4 h-4" />
+                            <span>View Full Photo</span>
+                          </div>
+                        </div>
+                      ) : isPdf ? (
+                        <div
+                          onClick={() => setPreviewMedia({ url: docUrl, name: docName })}
+                          className="h-36 rounded-lg border border-slate-200 bg-white flex flex-col items-center justify-center gap-1.5 cursor-pointer hover:bg-emerald-50/50 transition-colors"
+                        >
+                          <FileText className="w-8 h-8 text-rose-600" />
+                          <span className="text-[11px] font-bold text-slate-700">PDF Document</span>
+                          <span className="text-[10px] font-semibold text-emerald-700">Click to Preview</span>
+                        </div>
+                      ) : null}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <FileText className="w-4 h-4 text-emerald-700 shrink-0" />
@@ -1078,19 +1234,32 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
                             {docName}
                           </span>
                         </div>
-                        {docUrl && docUrl !== '#' && (
-                          <a
-                            href={docUrl}
-                            download={docName}
-                            target={docUrl.startsWith('data:') ? undefined : '_blank'}
-                            rel="noreferrer"
-                            className="px-2.5 py-1 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-[11px] font-bold text-emerald-700 hover:text-emerald-800 cursor-pointer shadow-2xs shrink-0 flex items-center gap-1"
-                            title="Download / View document"
-                          >
-                            <ExternalLink className="w-3 h-3" />
-                            <span>Save</span>
-                          </a>
-                        )}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {docUrl && docUrl !== '#' && (isImage || isPdf) && (
+                            <button
+                              type="button"
+                              onClick={() => setPreviewMedia({ url: docUrl, name: docName })}
+                              className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold cursor-pointer flex items-center gap-1"
+                              title="View full size"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span>View</span>
+                            </button>
+                          )}
+                          {docUrl && docUrl !== '#' && (
+                            <a
+                              href={docUrl}
+                              download={docName}
+                              target={docUrl.startsWith('data:') ? undefined : '_blank'}
+                              rel="noreferrer"
+                              className="px-2.5 py-1 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-[11px] font-bold text-emerald-700 hover:text-emerald-800 cursor-pointer shadow-2xs flex items-center gap-1"
+                              title="Download / Save document"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>Save</span>
+                            </a>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -1371,6 +1540,59 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
           </div>
         </div>
       </div>
+
+      {/* FULL-SIZE PHOTO / DOCUMENT LIGHTBOX MODAL */}
+      {previewMedia && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewMedia(null)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-4 h-4 text-emerald-700 shrink-0" />
+                <h3 className="text-sm font-bold text-slate-900 truncate">{previewMedia.name}</h3>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={previewMedia.url}
+                  download={previewMedia.name}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Download</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewMedia(null)}
+                  className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600 cursor-pointer"
+                  aria-label="Close preview"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            <div className="p-4 bg-slate-900/5 flex-1 overflow-auto flex items-center justify-center min-h-[300px]">
+              {previewMedia.url.startsWith('data:application/pdf') || /\.pdf(\?.*)?$/i.test(previewMedia.url) ? (
+                <iframe
+                  src={previewMedia.url}
+                  title={previewMedia.name}
+                  className="w-full h-[72vh] rounded-lg border border-slate-200 bg-white"
+                />
+              ) : (
+                <img
+                  src={previewMedia.url}
+                  alt={previewMedia.name}
+                  className="max-w-full max-h-[75vh] object-contain rounded-lg shadow-md bg-white"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

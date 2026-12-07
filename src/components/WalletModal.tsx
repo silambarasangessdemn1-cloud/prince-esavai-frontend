@@ -48,8 +48,8 @@ export const WalletModal: React.FC = () => {
       // 1. Create order on backend
       const orderData = await walletApi.createTopupOrder(amount);
 
-      // 2. Load Cashfree Web SDK
-      const cashfree = await getCashfreeInstance('sandbox');
+      // 2. Load Cashfree Web SDK using backend-provided checkoutMode
+      const cashfree = await getCashfreeInstance(orderData.checkoutMode);
 
       // 3. Launch Cashfree checkout modal
       const checkoutResult = await cashfree.checkout({

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { List, Send, RotateCcw, Bell, Info } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { readFileAsCompressedDataUrl } from '../../utils/compressImage';
 
 export const RationFamilyHeadForm: React.FC = () => {
   const {
@@ -73,10 +74,24 @@ export const RationFamilyHeadForm: React.FC = () => {
       amount: fee,
       applicantName: formData.applicantName,
       applicantPhone: formData.mobileNumber,
-      onConfirmed: (paymentDetails) => {
+      onConfirmed: async (paymentDetails) => {
         setIsSubmitting(true);
-        setTimeout(() => {
-          const newApp = addApplication({
+        try {
+          const docs: Array<{ name: string; url: string; type?: string }> = [];
+          if (aadhaarFile) {
+            const url = await readFileAsCompressedDataUrl(aadhaarFile);
+            docs.push({ name: `Aadhaar Card (${aadhaarFile.name})`, url, type: aadhaarFile.type });
+          }
+          if (rationFile) {
+            const url = await readFileAsCompressedDataUrl(rationFile);
+            docs.push({ name: `Ration Card (${rationFile.name})`, url, type: rationFile.type });
+          }
+          if (photoFile) {
+            const url = await readFileAsCompressedDataUrl(photoFile);
+            docs.push({ name: `Applicant Photo (${photoFile.name})`, url, type: photoFile.type });
+          }
+
+          addApplication({
             serviceId: 'ration-family-head',
             serviceName: 'TN Ration Card Family Head Change(Without OTP)',
             applicantName: formData.applicantName,
@@ -84,6 +99,7 @@ export const RationFamilyHeadForm: React.FC = () => {
             status: 'Under Review',
             fee,
             walletType: 'payments',
+            documents: docs as any,
             details: {
               ...formData,
             },
@@ -98,8 +114,9 @@ export const RationFamilyHeadForm: React.FC = () => {
           });
 
           confetti({ particleCount: 75, spread: 60 });
+        } finally {
           setIsSubmitting(false);
-        }, 400);
+        }
       },
     });
   };

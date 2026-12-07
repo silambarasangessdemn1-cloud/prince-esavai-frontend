@@ -6,6 +6,7 @@ import { voterApi, VoterRequest, VoterStatsResponse } from '../services/voterApi
 import { rationApi, RationRequest, RationStatsResponse } from '../services/rationApi';
 import { drivingApi, DrivingRequest, DrivingStatsResponse } from '../services/drivingApi';
 import { vehicleApi, VehicleRequest, VehicleStatsResponse } from '../services/vehicleApi';
+import { applicationApi } from '../services/applicationApi';
 import { paymentApi } from '../services/paymentApi';
 import { syncTicketStatusToLocal } from '../utils/statusSync';
 import { AdminApplicationDetailsPage } from './AdminApplicationDetailsPage';
@@ -127,6 +128,11 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   const [vehicleRequests, setVehicleRequests] = useState<VehicleRequest[]>([]);
   const [vehicleStats, setVehicleStats] = useState<VehicleStatsResponse | null>(null);
   const [vehiclePagination, setVehiclePagination] = useState<Pagination | null>(null);
+
+  // Unified Form Applications Queue State
+  const [appRequests, setAppRequests] = useState<any[]>([]);
+  const [appStats, setAppStats] = useState<any>(null);
+  const [appPagination, setAppPagination] = useState<Pagination | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -330,6 +336,45 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
       if (vehStatsRes.success && vehStatsRes.data) {
         setVehicleStats(vehStatsRes.data);
       }
+    } else if (activeQueue === 'applications') {
+      let appStatus = statusFilter;
+      if (quickTab === 'pending') appStatus = 'Under Review,Pending';
+      else if (quickTab === 'in_progress') appStatus = 'In Process,In Progress';
+      else if (quickTab === 'resolved') appStatus = 'Completed,Resolved';
+
+      const appRes = await applicationApi.listApplications({
+        scope: 'all',
+        page,
+        limit: 15,
+        search: search.trim() || undefined,
+        status: appStatus || undefined,
+      });
+
+      if (appRes.success) {
+        setAppRequests(appRes.data || []);
+        const meta = appRes.meta;
+        if (meta) {
+          setAppPagination({
+            total: meta.total,
+            page: meta.page,
+            limit: meta.limit,
+            totalPages: meta.totalPages,
+            hasNextPage: meta.page < meta.totalPages,
+            hasPrevPage: meta.page > 1,
+          });
+          if (meta.stats) {
+            setAppStats({
+              total: meta.stats.total,
+              byStatus: {
+                Submitted: meta.stats.pending,
+                'In Progress': meta.stats.inProcess,
+                Resolved: meta.stats.completed,
+                Rejected: meta.stats.rejected,
+              },
+            });
+          }
+        }
+      }
     }
 
     setIsLoading(false);
@@ -339,7 +384,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   // Load all queue totals to keep sidebar badges 100% synchronized
   const loadAllQueueCounts = useCallback(async () => {
     try {
-      const [aStats, pStats, vStats, rStats, dStats, vehStats, payData] = await Promise.all([
+      const [aStats, pStats, vStats, rStats, dStats, vehStats, payData, appData] = await Promise.all([
         aadhaarApi.getStats({ scope: 'all' }),
         panApi.getStats({ scope: 'all' }),
         voterApi.getStats({ scope: 'all' }),
@@ -347,9 +392,11 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
         drivingApi.getStats({ scope: 'all' }),
         vehicleApi.getStats({ scope: 'all' }),
         paymentApi.getAllPayments(),
+        applicationApi.listApplications({ scope: 'all', limit: 1 }),
       ]);
 
       const counts: AdminQueueCounts = {
+        applications: appData?.meta?.stats?.total ?? appData?.meta?.total ?? 0,
         aadhaar: aStats.success && aStats.data ? aStats.data.total : 0,
         pan: pStats.success && pStats.data ? pStats.data.total : 0,
         voter: vStats.success && vStats.data ? vStats.data.total : 0,
@@ -659,6 +706,8 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
       ? (drivingStats as any)
       : activeQueue === 'vehicle'
       ? (vehicleStats as any)
+      : activeQueue === 'applications'
+      ? appStats
       : null;
 
   const currentPagination =
@@ -674,6 +723,8 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
       ? drivingPagination
       : activeQueue === 'vehicle'
       ? vehiclePagination
+      : activeQueue === 'applications'
+      ? appPagination
       : null;
 
   // Render Full Dedicated Application Details Page if a record is selected
@@ -691,6 +742,8 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
         ? drivingRequests
         : selectedRecord.type === 'vehicle'
         ? vehicleRequests
+        : selectedRecord.type === 'applications'
+        ? appRequests
         : [];
 
     return (
@@ -734,6 +787,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
           <div className="flex items-center gap-3.5">
             <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-800 text-white flex items-center justify-center p-2.5 shadow-md shrink-0">
+              {activeQueue === 'applications' && <FileText className="w-7 h-7" />}
               {activeQueue === 'aadhaar' && <Fingerprint className="w-7 h-7" />}
               {activeQueue === 'pan' && <CreditCard className="w-7 h-7" />}
               {activeQueue === 'voter' && <Vote className="w-7 h-7" />}
@@ -744,6 +798,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
             <div>
               <div className="flex items-center gap-2.5">
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                  {activeQueue === 'applications' && 'All Form Applications (Full Data & Photos)'}
                   {activeQueue === 'aadhaar' && 'Aadhaar Corrections Queue'}
                   {activeQueue === 'pan' && 'PAN Card Services Queue'}
                   {activeQueue === 'voter' && 'Voter ID Services Queue'}
@@ -780,7 +835,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 flex items-center justify-between">
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Total {activeQueue === 'aadhaar' ? 'Aadhaar' : activeQueue === 'pan' ? 'PAN' : activeQueue === 'voter' ? 'Voter' : activeQueue === 'ration' ? 'Ration' : activeQueue === 'driving' ? 'Driving' : 'Vehicle'} Requests
+                  Total {activeQueue === 'applications' ? 'Form' : activeQueue === 'aadhaar' ? 'Aadhaar' : activeQueue === 'pan' ? 'PAN' : activeQueue === 'voter' ? 'Voter' : activeQueue === 'ration' ? 'Ration' : activeQueue === 'driving' ? 'Driving' : 'Vehicle'} Requests
                 </span>
                 <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-0.5">{currentStats.total}</div>
               </div>
@@ -1556,6 +1611,116 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : activeQueue === 'applications' ? (
+          /* ALL FORM APPLICATIONS TABLE */
+          appRequests.length === 0 ? (
+            <div className="py-20 text-center space-y-3">
+              <FileText className="w-8 h-8 text-slate-400 mx-auto" />
+              <h3 className="text-base font-black text-slate-800">No Form Applications Found</h3>
+              <p className="text-xs text-slate-500">All citizen form submissions, uploaded photos, and payment proofs will appear here.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-700 font-bold uppercase tracking-wider border-b border-slate-200/80">
+                  <tr>
+                    <th className="py-3 px-4">Token No</th>
+                    <th className="py-3 px-4">Applicant & Phone</th>
+                    <th className="py-3 px-4">Service & Category</th>
+                    <th className="py-3 px-4">Form Data & Photos</th>
+                    <th className="py-3 px-4">Payment / UTR</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4">Submitted At</th>
+                    <th className="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-medium">
+                  {appRequests.map((req) => {
+                    const statusInfo = STATUS_CONFIG[req.status] || { badge: 'bg-slate-100 text-slate-700 border-slate-200' };
+                    const detailCount = req.details && typeof req.details === 'object' ? Object.keys(req.details).length : 0;
+                    const docCount = Array.isArray(req.documents) ? req.documents.length : 0;
+                    const hasPaymentShot = Boolean(req.paymentScreenshot);
+                    return (
+                      <tr key={req._id || req.tokenNumber} className="hover:bg-slate-50/80 transition-colors">
+                        <td
+                          onClick={() => handleViewFullDetails(req, 'applications')}
+                          className="py-3 px-4 font-mono font-bold text-emerald-800 hover:text-emerald-600 hover:underline cursor-pointer whitespace-nowrap"
+                          title="Click to view full form details & photos"
+                        >
+                          {req.tokenNumber}
+                        </td>
+                        <td
+                          onClick={() => handleViewFullDetails(req, 'applications')}
+                          className="py-3 px-4 cursor-pointer group hover:bg-emerald-50/70 transition-colors rounded-lg"
+                        >
+                          <div className="font-bold text-slate-900 group-hover:text-emerald-700 flex items-center gap-1.5">
+                            <span>{req.applicantName}</span>
+                            <Eye className="w-3.5 h-3.5 text-slate-300 group-hover:text-emerald-600 transition-colors" />
+                          </div>
+                          <div className="text-[11px] text-slate-400 font-mono">{req.applicantPhone || req.mobile}</div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-slate-800 max-w-xs truncate" title={req.serviceName}>
+                            {req.serviceName}
+                          </div>
+                          <div className="text-[11px] text-slate-500">{req.category || 'General'}</div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded text-[10px] font-bold">
+                              {detailCount} Fields
+                            </span>
+                            {docCount > 0 && (
+                              <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded text-[10px] font-bold">
+                                {docCount} Photo/Doc{docCount > 1 ? 's' : ''}
+                              </span>
+                            )}
+                            {hasPaymentShot && (
+                              <span className="px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded text-[10px] font-bold">
+                                Payment Proof
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 font-mono">
+                          <div className="font-bold text-slate-800">₹{req.paidAmount || req.fee || 0}</div>
+                          {req.utrNumber && (
+                            <div className="text-[10px] text-slate-500 truncate max-w-[120px]" title={req.utrNumber}>
+                              UTR: {req.utrNumber}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[11px] border font-bold whitespace-nowrap ${statusInfo.badge}`}>
+                            {req.status}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-slate-500 font-medium whitespace-nowrap">
+                          {req.createdAt
+                            ? new Date(req.createdAt).toLocaleDateString('en-IN', {
+                                day: '2-digit',
+                                month: 'short',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })
+                            : '---'}
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <button
+                            onClick={() => handleViewFullDetails(req, 'applications')}
+                            className="px-3 py-1.5 bg-[#15803d] hover:bg-[#166534] text-white rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View All</span>
+                          </button>
                         </td>
                       </tr>
                     );

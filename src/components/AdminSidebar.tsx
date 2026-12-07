@@ -25,10 +25,11 @@ import {
   LayoutDashboard,
 } from 'lucide-react';
 
-export type AdminQueue = 'dashboard' | 'aadhaar' | 'pan' | 'voter' | 'ration' | 'driving' | 'vehicle' | 'pricing' | 'payments';
+export type AdminQueue = 'dashboard' | 'applications' | 'aadhaar' | 'pan' | 'voter' | 'ration' | 'driving' | 'vehicle' | 'pricing' | 'payments';
 export type AdminQuickTab = 'all' | 'pending' | 'in_progress' | 'resolved';
 
 export interface AdminQueueCounts {
+  applications?: number;
   aadhaar: number;
   pan: number;
   voter: number;
@@ -74,6 +75,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     icon: React.ComponentType<{ className?: string }>;
     count: number;
   }> = [
+    {
+      id: 'applications',
+      label: 'All Form Applications',
+      sublabel: 'Full Form Data, Photos & Docs',
+      icon: FileText,
+      count: counts.applications || 0,
+    },
     {
       id: 'aadhaar',
       label: 'Aadhaar Corrections',
