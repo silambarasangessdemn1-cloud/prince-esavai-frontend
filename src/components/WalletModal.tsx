@@ -20,6 +20,7 @@ export const WalletModal: React.FC = () => {
     setIsRechargeModalOpen,
     walletBalance,
     refreshWalletBalance,
+    syncWalletBalance,
   } = useApp();
 
   const [amount, setAmount] = useState<number>(500);
@@ -64,7 +65,10 @@ export const WalletModal: React.FC = () => {
       }
 
       // 4. Verify payment server-side
-      await walletApi.verifyTopupOrder(orderData.orderId);
+      const verifyRes = await walletApi.verifyTopupOrder(orderData.orderId);
+      if (typeof verifyRes?.walletBalance === 'number') {
+        syncWalletBalance(verifyRes.walletBalance);
+      }
       await refreshWalletBalance();
 
       setSuccessNotice(`₹${amount.toFixed(2)} credited successfully to your wallet!`);

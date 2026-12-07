@@ -41,6 +41,10 @@ export const WalletPassbookView: React.FC = () => {
     refreshWalletBalance();
   }, []);
 
+  useEffect(() => {
+    fetchTransactions();
+  }, [walletBalance]);
+
   // Merge backend transactions with local fallback transactions
   const displayTxns = backendTxns.length > 0
     ? backendTxns.map((bt) => ({

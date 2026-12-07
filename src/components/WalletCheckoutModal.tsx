@@ -43,7 +43,7 @@ export const WalletCheckoutModal: React.FC<WalletCheckoutModalProps> = ({
   serviceId = '',
   onConfirmPayment,
 }) => {
-  const { walletBalance, refreshWalletBalance } = useApp();
+  const { walletBalance, refreshWalletBalance, syncWalletBalance } = useApp();
 
   const [isDeducting, setIsDeducting] = useState(false);
   const [isTopupLoading, setIsTopupLoading] = useState(false);
@@ -150,6 +150,9 @@ export const WalletCheckoutModal: React.FC<WalletCheckoutModalProps> = ({
 
       // Verify payment on backend
       const verifyRes = await walletApi.verifyTopupOrder(orderData.orderId);
+      if (typeof verifyRes?.walletBalance === 'number') {
+        syncWalletBalance(verifyRes.walletBalance);
+      }
       await refreshWalletBalance();
 
       setTopupSuccessMsg(`₹${customTopupAmount} added successfully! Your new balance is ₹${verifyRes.walletBalance.toFixed(2)}.`);

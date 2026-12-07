@@ -106,7 +106,10 @@ export const walletApi = {
    */
   async getBalance(): Promise<WalletBalanceResponse> {
     try {
-      const res = await fetch(`${WALLET_BASE}/balance`, { headers: authHeaders() });
+      const res = await fetch(`${WALLET_BASE}/balance`, {
+        headers: authHeaders(),
+        cache: 'no-store',
+      });
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.data) {
@@ -138,6 +141,7 @@ export const walletApi = {
     try {
       const res = await fetch(`${WALLET_BASE}/transactions?page=${page}&limit=${limit}&type=${type}`, {
         headers: authHeaders(),
+        cache: 'no-store',
       });
       if (res.ok) {
         const json = await res.json();

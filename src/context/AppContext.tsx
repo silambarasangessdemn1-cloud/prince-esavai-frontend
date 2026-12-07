@@ -57,6 +57,7 @@ interface AppContextType {
   // Wallets
   walletBalance: number;
   refreshWalletBalance: () => Promise<number>;
+  syncWalletBalance: (newBalance: number) => void;
   paymentsWallet: number;
   cardsWallet: number;
   deductWallet: (wallet: WalletType, amount: number, title: string, refId: string) => boolean;
@@ -133,6 +134,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return 0.0;
     }
   });
+
+  const syncWalletBalance = (newBalance: number) => {
+    if (typeof newBalance !== 'number' || !Number.isFinite(newBalance)) return;
+    setWalletBalance(newBalance);
+    setPaymentsWallet(newBalance);
+    setCardsWallet(newBalance);
+    try {
+      localStorage.setItem('esevai_wallet_balance', String(newBalance));
+    } catch {}
+  };
 
   const refreshWalletBalance = async (): Promise<number> => {
     try {
@@ -694,6 +705,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setPaymentSuccessModalData,
         walletBalance,
         refreshWalletBalance,
+        syncWalletBalance,
         paymentsWallet,
         cardsWallet,
         deductWallet,
