@@ -115,6 +115,7 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
   const [ticket, setTicket] = useState<any>(initialTicket);
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [previewMedia, setPreviewMedia] = useState<{ url: string; name: string } | null>(null);
+  const [activeSection, setActiveSection] = useState<'all' | 'profile' | 'form' | 'docs' | 'payment'>('all');
 
   // Status Processing Form States
   const [status, setStatus] = useState<string>(
@@ -372,6 +373,66 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
     ticket.permanentAddress ||
     (ticket.district && ticket.taluk && ticket.village ? `${ticket.village}, Taluk: ${ticket.taluk}, Dist: ${ticket.district}` : '');
 
+  const formatFieldLabel = (key: string) =>
+    key
+      .replace(/([A-Z])/g, ' $1')
+      .replace(/[_-]+/g, ' ')
+      .replace(/^\w/, (c) => c.toUpperCase())
+      .trim();
+
+  const formatFieldValue = (rawVal: any): string => {
+    if (rawVal === undefined || rawVal === null) return '';
+    if (Array.isArray(rawVal)) {
+      return rawVal
+        .map((item) => (typeof item === 'object' ? Object.values(item).filter(Boolean).join(' - ') : String(item)))
+        .join(', ');
+    }
+    if (typeof rawVal === 'object') {
+      return Object.entries(rawVal)
+        .filter(([, v]) => v !== undefined && v !== null && v !== '')
+        .map(([k, v]) => `${formatFieldLabel(k)}: ${v}`)
+        .join(' | ');
+    }
+    return String(rawVal);
+  };
+
+  const detailEntries =
+    ticket.details && typeof ticket.details === 'object'
+      ? Object.entries(ticket.details).filter(
+          ([k, v]) =>
+            v !== undefined &&
+            v !== null &&
+            String(v).trim() !== '' &&
+            k !== 'ticketNumber' &&
+            k !== 'categoryLabel'
+        )
+      : [];
+
+  const personalKeysRegex =
+    /name|father|mother|relative|relation|dob|birth|age|gender|sex|aadhaar|pan|epic|voter|religion|community|caste|marital|blood|child|spouse|husband|wife|head/i;
+  const addressKeysRegex =
+    /phone|mobile|email|address|district|taluk|village|street|ward|building|door|pin|pincode|state|constituency|polling|place|rto|city|town/i;
+
+  const personalDetails = detailEntries.filter(([k]) => personalKeysRegex.test(k));
+  const addressDetails = detailEntries.filter(([k]) => !personalKeysRegex.test(k) && addressKeysRegex.test(k));
+  const serviceDetails = detailEntries.filter(
+    ([k]) => !personalKeysRegex.test(k) && !addressKeysRegex.test(k)
+  );
+
+  const handleCopyAllDetails = () => {
+    const lines = [
+      `Application Token: ${ticket.tokenNumber || ticket.ticketNumber || ticket._id}`,
+      `Service: ${ticket.serviceName || type.toUpperCase()}`,
+      `Applicant Name: ${citizenName}`,
+      `Mobile: ${citizenPhone || 'N/A'}`,
+      citizenEmail ? `Email: ${citizenEmail}` : '',
+      citizenAddress ? `Address: ${citizenAddress}` : '',
+      '--- Submitted Form Data ---',
+      ...detailEntries.map(([k, v]) => `${formatFieldLabel(k)}: ${formatFieldValue(v)}`),
+    ].filter(Boolean);
+    handleCopy(lines.join('\n'), 'all-details');
+  };
+
   return (
     <div className="space-y-6 pb-12 print:p-0 print:space-y-4">
       {/* TOP NAVIGATION & ACTIONS BAR */}
@@ -492,8 +553,53 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* LEFT COLUMN: DETAILED DOSSIER (2 SPANS) */}
         <div className="lg:col-span-2 space-y-6">
+          {/* SECTION VIEW SWITCHER BAR */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-2 shadow-xs flex flex-wrap items-center justify-between gap-2 print:hidden">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: 'all', label: 'All Details' },
+                { id: 'profile', label: 'Applicant & Address' },
+                { id: 'form', label: `Form Data (${detailEntries.length})` },
+                { id: 'docs', label: `Photos & Docs (${ticket.documents?.length || 0})` },
+                ...(paymentRecord ? [{ id: 'payment', label: 'Payment Proof' }] : []),
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveSection(tab.id as any)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    activeSection === tab.id
+                      ? 'bg-[#0f172a] text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCopyAllDetails}
+              className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+              title="Copy all citizen and form details to clipboard"
+            >
+              {copiedText === 'all-details' ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Copied All!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy All Details</span>
+                </>
+              )}
+            </button>
+          </div>
+
           {/* UPI PAYMENT & UTR VERIFICATION CARD */}
-          {paymentRecord && (
+          {paymentRecord && (activeSection === 'all' || activeSection === 'payment') && (
             <div className="bg-white rounded-2xl border-2 border-emerald-500/40 p-5 sm:p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
@@ -627,6 +733,7 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
           )}
 
           {/* 1. CITIZEN / APPLICANT PROFILE CARD */}
+          {(activeSection === 'all' || activeSection === 'profile') && (
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -707,9 +814,11 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
               </div>
             )}
           </div>
+          )}
 
           {/* 2. SERVICE PAYLOAD SPECIFICATIONS CARD */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+          {(activeSection === 'all' || activeSection === 'form') && (
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 bg-emerald-50 text-emerald-700 rounded-xl">
@@ -1089,17 +1198,17 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
               </div>
             )}
 
-            {/* UNIFIED APPLICATION / SUBMITTED FORM DATA */}
-            {(type === 'applications' || (ticket.details && typeof ticket.details === 'object' && Object.keys(ticket.details).length > 0)) && (
-              <div className="space-y-4">
+            {/* UNIFIED APPLICATION / SUBMITTED FORM DATA (SEPARATED & CLEAR) */}
+            {(type === 'applications' || detailEntries.length > 0) && (
+              <div className="space-y-5">
                 {type === 'applications' && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl sm:col-span-2">
-                      <span className="text-[10px] uppercase font-bold text-emerald-800 block">Service Applied</span>
-                      <div className="font-bold text-emerald-950 text-sm mt-1">{ticket.serviceName || 'Citizen Service'}</div>
+                    <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl sm:col-span-2">
+                      <span className="text-[10px] uppercase font-bold text-emerald-800 block tracking-wider">Service Applied</span>
+                      <div className="font-black text-emerald-950 text-base mt-1">{ticket.serviceName || 'Citizen Service'}</div>
                     </div>
-                    <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Category / Service ID</span>
+                    <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-xl">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Category / Service ID</span>
                       <div className="font-mono font-bold text-slate-800 text-xs mt-1">
                         {ticket.category || 'General'} • {ticket.serviceId || '---'}
                       </div>
@@ -1107,51 +1216,55 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
                   </div>
                 )}
 
-                {ticket.details && typeof ticket.details === 'object' && Object.keys(ticket.details).length > 0 ? (
-                  <div className="space-y-2">
-                    <span className="text-[10px] uppercase font-bold text-slate-500 block tracking-wider">
-                      Submitted Form Fields ({Object.keys(ticket.details).length} Entries)
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {Object.entries(ticket.details).map(([key, rawVal]) => {
-                        if (rawVal === undefined || rawVal === null || rawVal === '') return null;
-                        const label = key
-                          .replace(/([A-Z])/g, ' $1')
-                          .replace(/[_-]+/g, ' ')
-                          .replace(/^\w/, (c) => c.toUpperCase())
-                          .trim();
-                        const displayVal =
-                          typeof rawVal === 'object' ? JSON.stringify(rawVal, null, 2) : String(rawVal);
-
-                        return (
-                          <div
-                            key={key}
-                            className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-start justify-between gap-2"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <span className="text-[10px] uppercase font-bold text-slate-400 block truncate" title={label}>
-                                {label}
-                              </span>
-                              <div className="font-semibold text-slate-900 text-xs mt-1 break-words whitespace-pre-wrap">
-                                {displayVal}
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleCopy(displayVal, `detail-${key}`)}
-                              className="p-1 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
-                              title={`Copy ${label}`}
-                            >
-                              {copiedText === `detail-${key}` ? (
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                              ) : (
-                                <Copy className="w-3.5 h-3.5" />
-                              )}
-                            </button>
+                {detailEntries.length > 0 ? (
+                  <div className="space-y-4">
+                    {[
+                      { title: 'Personal & Identity Information', items: personalDetails, accent: 'border-emerald-200 bg-emerald-50/40', headerColor: 'text-emerald-900 bg-emerald-50 border-emerald-200' },
+                      { title: 'Contact & Address Details', items: addressDetails, accent: 'border-blue-200 bg-blue-50/30', headerColor: 'text-blue-900 bg-blue-50 border-blue-200' },
+                      { title: 'Service & Application Specifics', items: serviceDetails, accent: 'border-slate-200 bg-slate-50/60', headerColor: 'text-slate-800 bg-slate-100 border-slate-200' },
+                    ]
+                      .filter((group) => group.items.length > 0)
+                      .map((group) => (
+                        <div key={group.title} className={`rounded-xl border overflow-hidden ${group.accent}`}>
+                          <div className={`px-4 py-2.5 border-b flex items-center justify-between ${group.headerColor}`}>
+                            <span className="text-xs font-black uppercase tracking-wider">{group.title}</span>
+                            <span className="text-[11px] font-bold opacity-75">{group.items.length} Fields</span>
                           </div>
-                        );
-                      })}
-                    </div>
+                          <div className="divide-y divide-slate-200/70 bg-white">
+                            {group.items.map(([key, rawVal]) => {
+                              const label = formatFieldLabel(key);
+                              const displayVal = formatFieldValue(rawVal);
+                              return (
+                                <div
+                                  key={key}
+                                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/80 transition-colors"
+                                >
+                                  <span className="text-xs font-bold text-slate-500 sm:w-2/5 shrink-0">
+                                    {label}
+                                  </span>
+                                  <div className="flex items-center justify-between gap-2 sm:w-3/5">
+                                    <span className="text-sm font-bold text-slate-900 break-words">
+                                      {displayVal}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopy(displayVal, `detail-${key}`)}
+                                      className="p-1.5 hover:bg-slate-200 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
+                                      title={`Copy ${label}`}
+                                    >
+                                      {copiedText === `detail-${key}` ? (
+                                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                      ) : (
+                                        <Copy className="w-3.5 h-3.5" />
+                                      )}
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
                   </div>
                 ) : (
                   type === 'applications' && (
@@ -1162,17 +1275,19 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
                 )}
 
                 {ticket.remarks && (
-                  <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-amber-800 block">Citizen / System Remarks</span>
-                    <p className="text-xs text-amber-950 font-medium mt-1">{ticket.remarks}</p>
+                  <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl">
+                    <span className="text-[10px] uppercase font-bold text-amber-800 block tracking-wider">Citizen / System Remarks</span>
+                    <p className="text-sm text-amber-950 font-medium mt-1 leading-relaxed">{ticket.remarks}</p>
                   </div>
                 )}
               </div>
             )}
 
           </div>
+          )}
 
           {/* 3. ATTACHED DOCUMENTS & PROOFS CARD */}
+          {(activeSection === 'all' || activeSection === 'docs') && (
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -1271,6 +1386,7 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
               </div>
             )}
           </div>
+          )}
 
           {/* 4. AUDIT TRAIL & ACTIVITY LOG */}
           {ticket.auditLog && ticket.auditLog.length > 0 && (
