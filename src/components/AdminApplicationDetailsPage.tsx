@@ -396,6 +396,92 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
     return String(rawVal);
   };
 
+  const isRealValue = (val: any): boolean => {
+    if (val === undefined || val === null) return false;
+    const str = String(val).trim();
+    if (!str) return false;
+    const ignored = [
+      '---',
+      'n/a',
+      'none',
+      'none provided',
+      'not specified',
+      'guest / direct',
+      'fps-tn-default',
+      'pending generation',
+      'pending assignment',
+      'no physical slot required',
+    ];
+    if (ignored.includes(str.toLowerCase())) return false;
+    if (/^submitted from .* portal/i.test(str)) return false;
+    return true;
+  };
+
+  // Build clean list of ONLY what the user actually submitted
+  const buildUserSubmittedFields = (): Array<{ label: string; value: string; mono?: boolean }> => {
+    const fields: Array<{ label: string; value: string; mono?: boolean }> = [];
+    const seenLabels = new Set<string>();
+    const addField = (label: string, val: any, mono = false) => {
+      if (!isRealValue(val)) return;
+      const formatted = formatFieldValue(val).trim();
+      if (!isRealValue(formatted)) return;
+      const key = label.toLowerCase();
+      if (seenLabels.has(key)) return;
+      seenLabels.add(key);
+      fields.push({ label, value: formatted, mono });
+    };
+
+    addField('Service', ticket.serviceName || ticket.serviceType || ticket.issueType);
+    addField('Applicant Name', citizenName !== 'Applicant' ? citizenName : '');
+    addField('Mobile Number', citizenPhone, true);
+    addField('Email Address', citizenEmail);
+    addField('Alternate Number', ticket.alternateNumber || ticket.alternatePhone, true);
+    addField('Address', citizenAddress);
+
+    // Common identity / service numbers across forms
+    addField('Aadhaar Number', ticket.aadhaarNumber, true);
+    addField('Ration Card Number', ticket.rationCardNumber, true);
+    addField('PAN Number', ticket.existingPan || ticket.panNumber, true);
+    addField('Voter / EPIC Number', ticket.epicNumber, true);
+    addField('Driving License / LL Number', ticket.drivingLicenseNumber || ticket.learnerLicenseNumber, true);
+    addField('Vehicle Number', ticket.vehicleNumber, true);
+    addField('Father / Mother / Relative Name', ticket.fatherName || ticket.motherName || ticket.relationName || ticket.relativeName);
+    addField('Relation', ticket.relationType);
+    addField('Date of Birth', ticket.dateOfBirth);
+    addField('Gender', ticket.gender);
+    addField('Age', ticket.age);
+    addField('Card Category', ticket.cardType);
+    addField('District', ticket.district);
+    addField('Taluk', ticket.taluk);
+    addField('Assembly Constituency', ticket.assemblyConstituency);
+    addField('Polling Station', ticket.pollingStation);
+    addField('RTO Office', ticket.rtoOffice);
+    addField('Vehicle Class', ticket.vehicleClass, true);
+    addField('Fuel Type', ticket.fuelType);
+    addField('Maker & Model', ticket.makerModel);
+    addField('Chassis Number', ticket.chassisNumber, true);
+    addField('Engine Number', ticket.engineNumber, true);
+    addField('Insurance Policy No', ticket.insurancePolicyNumber, true);
+    addField('Challan Number', ticket.challanNumber, true);
+    addField('New Owner Name', ticket.newOwnerName);
+    addField('New Owner Phone', ticket.newOwnerPhone, true);
+    addField('New Address', ticket.newAddress);
+    addField('Requested Corrections', ticket.correctionDetails);
+    addField('Description / Notes', ticket.description || ticket.remarksOrNotes);
+
+    // Include any dynamic form fields from ticket.details
+    if (ticket.details && typeof ticket.details === 'object') {
+      Object.entries(ticket.details).forEach(([k, v]) => {
+        if (k === 'ticketNumber' || k === 'categoryLabel' || k === 'processingMode') return;
+        addField(formatFieldLabel(k), v);
+      });
+    }
+
+    return fields;
+  };
+
+  const userSubmittedFields = buildUserSubmittedFields();
+
   const detailEntries =
     ticket.details && typeof ticket.details === 'object'
       ? Object.entries(ticket.details).filter(
@@ -421,14 +507,8 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
 
   const handleCopyAllDetails = () => {
     const lines = [
-      `Application Token: ${ticket.tokenNumber || ticket.ticketNumber || ticket._id}`,
-      `Service: ${ticket.serviceName || type.toUpperCase()}`,
-      `Applicant Name: ${citizenName}`,
-      `Mobile: ${citizenPhone || 'N/A'}`,
-      citizenEmail ? `Email: ${citizenEmail}` : '',
-      citizenAddress ? `Address: ${citizenAddress}` : '',
-      '--- Submitted Form Data ---',
-      ...detailEntries.map(([k, v]) => `${formatFieldLabel(k)}: ${formatFieldValue(v)}`),
+      `Token: ${ticket.tokenNumber || ticket.ticketNumber || ticket._id}`,
+      ...userSubmittedFields.map((f) => `${f.label}: ${f.value}`),
     ].filter(Boolean);
     handleCopy(lines.join('\n'), 'all-details');
   };
@@ -557,9 +637,8 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
           <div className="bg-white rounded-2xl border border-slate-200/80 p-2 shadow-xs flex flex-wrap items-center justify-between gap-2 print:hidden">
             <div className="flex flex-wrap items-center gap-1.5">
               {[
-                { id: 'all', label: 'All Details' },
-                { id: 'profile', label: 'Applicant & Address' },
-                { id: 'form', label: `Form Data (${detailEntries.length})` },
+                { id: 'all', label: 'All Submitted' },
+                { id: 'form', label: `Submitted Details (${userSubmittedFields.length})` },
                 { id: 'docs', label: `Photos & Docs (${ticket.documents?.length || 0})` },
                 ...(paymentRecord ? [{ id: 'payment', label: 'Payment Proof' }] : []),
               ].map((tab) => (
@@ -732,8 +811,8 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
             </div>
           )}
 
-          {/* 1. CITIZEN / APPLICANT PROFILE CARD */}
-          {(activeSection === 'all' || activeSection === 'profile') && (
+          {/* 1. USER SUBMITTED DETAILS (ONLY WHAT USER ENTERED) */}
+          {(activeSection === 'all' || activeSection === 'form') && (
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -741,548 +820,86 @@ export const AdminApplicationDetailsPage: React.FC<AdminApplicationDetailsPagePr
                   <User className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">Citizen / Applicant Profile</h2>
-                  <p className="text-xs text-slate-500">Registered primary contact details and identity information</p>
+                  <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">
+                    User Submitted Details ({userSubmittedFields.length})
+                  </h2>
+                  <p className="text-xs text-slate-500">Only the exact details entered and submitted by the user</p>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              <div className="p-3.5 bg-slate-50/80 border border-slate-200/70 rounded-xl">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Applicant Full Name</span>
-                <div className="text-sm font-black text-slate-900 mt-1">{citizenName}</div>
-              </div>
-
-              <div className="p-3.5 bg-slate-50/80 border border-slate-200/70 rounded-xl">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Mobile Number</span>
-                <div className="flex items-center justify-between mt-1">
-                  <a
-                    href={`tel:${citizenPhone}`}
-                    className="text-sm font-bold font-mono text-emerald-700 hover:text-emerald-800 hover:underline flex items-center gap-1.5"
+            {userSubmittedFields.length > 0 ? (
+              <div className="divide-y divide-slate-200/70 border border-slate-200/80 rounded-xl overflow-hidden bg-white">
+                {userSubmittedFields.map((field, idx) => (
+                  <div
+                    key={`${field.label}-${idx}`}
+                    className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/80 transition-colors"
                   >
-                    <Phone className="w-3.5 h-3.5" />
-                    <span>{citizenPhone || '---'}</span>
-                  </a>
-                  {citizenPhone && (
-                    <button
-                      onClick={() => handleCopy(citizenPhone, 'phone')}
-                      className="p-1 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-700 cursor-pointer"
-                      title="Copy Phone"
-                    >
-                      {copiedText === 'phone' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="p-3.5 bg-slate-50/80 border border-slate-200/70 rounded-xl">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Email Address</span>
-                <div className="text-xs font-semibold text-slate-800 mt-1 truncate">
-                  {citizenEmail ? (
-                    <a href={`mailto:${citizenEmail}`} className="text-slate-800 hover:text-emerald-700 hover:underline flex items-center gap-1.5 truncate">
-                      <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="truncate">{citizenEmail}</span>
-                    </a>
-                  ) : (
-                    'Not Specified'
-                  )}
-                </div>
-              </div>
-
-              <div className="p-3.5 bg-slate-50/80 border border-slate-200/70 rounded-xl">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">User Account / Citizen ID</span>
-                <div className="text-xs font-mono font-bold text-slate-700 mt-1 truncate">
-                  {ticket.userId ? `${ticket.userId.slice(0, 14)}...` : 'Guest / Direct'}
-                </div>
-              </div>
-
-              <div className="p-3.5 bg-slate-50/80 border border-slate-200/70 rounded-xl">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Alternate Contact</span>
-                <div className="text-xs font-mono font-semibold text-slate-800 mt-1">
-                  {ticket.alternateNumber || ticket.alternatePhone || 'None Provided'}
-                </div>
-              </div>
-            </div>
-
-            {citizenAddress && (
-              <div className="p-4 bg-slate-50/90 border border-slate-200/80 rounded-xl flex items-start gap-3">
-                <MapPin className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-500 block tracking-wider">Registered Residence / Delivery Address</span>
-                  <div className="text-xs font-medium text-slate-800 leading-relaxed mt-0.5">{citizenAddress}</div>
-                </div>
-              </div>
-            )}
-          </div>
-          )}
-
-          {/* 2. SERVICE PAYLOAD SPECIFICATIONS CARD */}
-          {(activeSection === 'all' || activeSection === 'form') && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-emerald-50 text-emerald-700 rounded-xl">
-                  <FileText className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">Application Parameters & Details</h2>
-                  <p className="text-xs text-slate-500">Service-specific parameters submitted by the citizen</p>
-                </div>
-              </div>
-            </div>
-
-            {/* AADHAAR CONTENT */}
-            {type === 'aadhaar' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Service / Issue Type</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">{ticket.issueType}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Aadhaar Card Reference</span>
-                    <div className="font-mono font-bold text-emerald-800 text-xs mt-1">
-                      {ticket.aadhaarNumber ? `XXXX-XXXX-${ticket.aadhaarNumber.slice(-4)}` : 'Biometric / Demographic'}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">UIDAI URN / SRN Number</span>
-                    <div className="font-mono font-bold text-slate-800 text-xs mt-1">{ticket.urnNumber || 'Pending Generation'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Enrolled UIDAI Kendra</span>
-                    <div className="font-medium text-slate-800 text-xs mt-1">{ticket.enrolledCenter || 'Head Post Office / Taluk Kendra'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl sm:col-span-2">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Date of Birth / Demographic Record</span>
-                    <div className="font-medium text-slate-800 text-xs mt-1">{ticket.dateOfBirth || 'As per Aadhaar Database'}</div>
-                  </div>
-                </div>
-
-                {ticket.description && (
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 block mb-1">Citizen Statement / Correction Notes:</span>
-                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-xs leading-relaxed font-medium">
-                      {ticket.description}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* PAN CONTENT */}
-            {type === 'pan' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Application Category</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">
-                      {ticket.applicationType === 'new' ? 'Form 49A (New PAN Card)' : 'CSF (Correction / Re-issue)'}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Father / Mother Name</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">{ticket.fatherName || ticket.motherName || '---'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Date of Birth (DOB)</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">{ticket.dateOfBirth || '---'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Aadhaar Linked</span>
-                    <div className="font-mono font-bold text-emerald-800 text-xs mt-1">
-                      {ticket.aadhaarNumber ? `XXXX-XXXX-${ticket.aadhaarNumber.slice(-4)}` : '---'}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Existing PAN Number</span>
-                    <div className="font-mono font-bold text-slate-800 text-xs mt-1">{ticket.existingPan || 'N/A (New Card)'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Card Delivery Mode</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">{ticket.deliveryMode || 'Physical + e-PAN Card'}</div>
-                  </div>
-                </div>
-
-                {ticket.correctionDetails && (
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 block mb-1">Requested Corrections:</span>
-                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-xs leading-relaxed font-medium">
-                      {ticket.correctionDetails}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* VOTER CONTENT */}
-            {type === 'voter' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Relative / Father / Spouse</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">
-                      {ticket.relationName || '---'} ({ticket.relationType || 'Relative'})
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">DOB / Age & Gender</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">
-                      {ticket.dateOfBirth || (ticket.age ? `${ticket.age} Yrs` : '---')} • {ticket.gender || '---'}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">EPIC (Voter Card) Number</span>
-                    <div className="font-mono font-bold text-emerald-800 text-xs mt-1">{ticket.epicNumber || 'New Form 6'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Assembly Constituency</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">{ticket.assemblyConstituency || 'Salem Central'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">District & State</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">
-                      {ticket.district || 'Salem'}, {ticket.state || 'Tamil Nadu'}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Polling Station / Part No</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">{ticket.pollingStation || 'Designated Kendra'}</div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* RATION CONTENT */}
-            {type === 'ration' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Ration Card Number</span>
-                    <div className="font-mono font-bold text-emerald-800 text-xs mt-1">
-                      {ticket.rationCardNumber || 'New Smart Card Application'}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Card Category</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">{ticket.cardType || 'PHH - Priority Household'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Family Head / Relative</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">
-                      {ticket.relativeName || '---'} ({ticket.relationType || 'Relative'})
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">District & Taluk</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">
-                      {ticket.district || 'Salem'} / {ticket.taluk || 'Central'}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Fair Price Shop (FPS)</span>
-                    <div className="font-mono font-bold text-slate-900 text-xs mt-1">{ticket.fpsCode || 'FPS-TN-DEFAULT'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Service Request Type</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">{ticket.serviceType}</div>
-                  </div>
-                </div>
-
-                {/* Client Entered Details (Corrections, Address, Aadhaar, Notes) */}
-                {(ticket.aadhaarNumber || ticket.correctionDetails || ticket.newAddress || ticket.remarksOrNotes) && (
-                  <div className="p-4 bg-emerald-50/40 border border-emerald-200 rounded-xl space-y-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-900 block">
-                      Client Entered Details & Requested Changes
+                    <span className="text-xs font-bold text-slate-500 sm:w-2/5 shrink-0">
+                      {field.label}
                     </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                      {ticket.aadhaarNumber && (
-                        <div className="p-3 bg-white border border-slate-200 rounded-lg">
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block">Aadhaar Number</span>
-                          <span className="font-mono font-bold text-slate-900">{ticket.aadhaarNumber}</span>
-                        </div>
-                      )}
-                      {ticket.correctionDetails && (
-                        <div className="p-3 bg-white border border-slate-200 rounded-lg sm:col-span-2">
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block">Requested Corrections</span>
-                          <div className="font-bold text-emerald-950 mt-0.5 whitespace-pre-wrap">{ticket.correctionDetails}</div>
-                        </div>
-                      )}
-                      {ticket.newAddress && (
-                        <div className="p-3 bg-white border border-slate-200 rounded-lg sm:col-span-2">
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block">New / Corrected Address</span>
-                          <div className="font-semibold text-slate-800 mt-0.5 whitespace-pre-wrap">{ticket.newAddress}</div>
-                        </div>
-                      )}
-                      {ticket.remarksOrNotes && (
-                        <div className="p-3 bg-white border border-slate-200 rounded-lg sm:col-span-2">
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block">Client Remarks / Notes</span>
-                          <div className="font-medium text-slate-700 mt-0.5">{ticket.remarksOrNotes}</div>
-                        </div>
-                      )}
+                    <div className="flex items-center justify-between gap-2 sm:w-3/5">
+                      <span
+                        className={`text-sm font-bold text-slate-900 break-words whitespace-pre-wrap ${
+                          field.mono ? 'font-mono' : ''
+                        }`}
+                      >
+                        {field.value}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(field.value, `field-${idx}`)}
+                        className="p-1.5 hover:bg-slate-200 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
+                        title={`Copy ${field.label}`}
+                      >
+                        {copiedText === `field-${idx}` ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
                     </div>
                   </div>
-                )}
-
-                {/* Family Members list table */}
-                {ticket.membersList && ticket.membersList.length > 0 && (
-                  <div className="space-y-2 pt-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
-                      Registered Family Members ({ticket.membersList.length}):
-                    </span>
-                    <div className="border border-slate-200 rounded-xl overflow-hidden">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
-                          <tr>
-                            <th className="p-3">Member Name</th>
-                            <th className="p-3">Relationship</th>
-                            <th className="p-3">Gender</th>
-                            <th className="p-3">Date of Birth</th>
-                            <th className="p-3">Aadhaar Reference</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 font-medium">
-                          {ticket.membersList.map((m: any, idx: number) => (
-                            <tr key={idx} className="hover:bg-slate-50/70">
-                              <td className="p-3 font-bold text-slate-900">{m.name || '---'}</td>
-                              <td className="p-3 text-slate-600">{m.relation}</td>
-                              <td className="p-3 text-slate-600">{m.gender}</td>
-                              <td className="p-3 font-mono text-slate-600">{m.dateOfBirth || '---'}</td>
-                              <td className="p-3 font-mono text-slate-800">
-                                {m.aadhaarNumber ? `XXXX-XXXX-${m.aadhaarNumber.slice(-4)}` : '---'}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
+                ))}
+              </div>
+            ) : (
+              <div className="p-4 bg-slate-50 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">
+                No form fields submitted.
               </div>
             )}
 
-            {/* DRIVING CONTENT */}
-            {type === 'driving' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Driving License / LL Number</span>
-                    <div className="font-mono font-bold text-emerald-800 text-xs mt-1">
-                      {ticket.drivingLicenseNumber || ticket.learnerLicenseNumber || 'New Application'}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Relative / Father Name</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">
-                      {ticket.relativeName || '---'} ({ticket.relationType || 'Relative'})
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">DOB & Blood Group</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">
-                      {ticket.dateOfBirth || '---'} • Blood: {ticket.bloodGroup || 'O+'}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">RTO Jurisdiction</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">{ticket.rtoOffice || 'TN-01 Chennai'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Authorized Vehicle Classes</span>
-                    <div className="font-mono font-bold text-slate-900 text-xs mt-1">{ticket.vehicleClass || 'MCWG, LMV'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Sarathi Service Type</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">{ticket.serviceType}</div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* VEHICLE CONTENT */}
-            {type === 'vehicle' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-emerald-800 block">Vehicle Registration Number</span>
-                    <div className="font-mono font-black text-emerald-950 text-base mt-1">{ticket.vehicleNumber}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Vehicle Class & Fuel</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">
-                      {ticket.vehicleClass} • {ticket.fuelType}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Maker & Model</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">{ticket.makerModel || 'Standard Private'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Chassis Number</span>
-                    <div className="font-mono font-bold text-slate-800 text-xs mt-1">{ticket.chassisNumber || '---'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Engine Number</span>
-                    <div className="font-mono font-bold text-slate-800 text-xs mt-1">{ticket.engineNumber || '---'}</div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">RTO Jurisdiction</span>
-                    <div className="font-bold text-slate-900 text-xs mt-1">{ticket.rtoOffice || 'TN-01 Chennai Central'}</div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Insurance & PUCC Details</span>
-                    <div className="text-xs text-slate-800 font-semibold">
-                      Policy: <strong className="font-mono">{ticket.insurancePolicyNumber || '---'}</strong> ({ticket.insuranceCompany || '---'})
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      Insurance Expiry: {ticket.insuranceExpiryDate || '---'} • PUCC: {ticket.puccNumber || '---'}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Finance & Challan Status</span>
-                    <div className="text-xs text-slate-800 font-semibold">
-                      Hypothecation: <strong className="font-medium">{ticket.hypothecationBank || 'None / Cleared'}</strong>
-                    </div>
-                    {ticket.challanNumber ? (
-                      <div className="text-xs font-bold text-rose-700">
-                        Challan: {ticket.challanNumber} (₹{ticket.challanAmount || 0})
-                      </div>
-                    ) : (
-                      <div className="text-[11px] text-emerald-700 font-bold">No Pending Challans</div>
-                    )}
-                  </div>
-                </div>
-
-                {ticket.newOwnerName && (
-                  <div className="p-4 bg-blue-50/60 border border-blue-200 rounded-xl text-xs space-y-1">
-                    <span className="text-[10px] uppercase font-black text-blue-900 block">Ownership Transfer (Buyer) Details</span>
-                    <div className="font-bold text-slate-900">
-                      Buyer Name: {ticket.newOwnerName} (Phone: {ticket.newOwnerPhone})
-                    </div>
-                    <div className="text-slate-600">New Registered Address: {ticket.newAddress || '---'}</div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* UNIFIED APPLICATION / SUBMITTED FORM DATA (SEPARATED & CLEAR) */}
-            {(type === 'applications' || detailEntries.length > 0) && (
-              <div className="space-y-5">
-                {type === 'applications' && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl sm:col-span-2">
-                      <span className="text-[10px] uppercase font-bold text-emerald-800 block tracking-wider">Service Applied</span>
-                      <div className="font-black text-emerald-950 text-base mt-1">{ticket.serviceName || 'Citizen Service'}</div>
-                    </div>
-                    <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-xl">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Category / Service ID</span>
-                      <div className="font-mono font-bold text-slate-800 text-xs mt-1">
-                        {ticket.category || 'General'} • {ticket.serviceId || '---'}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {detailEntries.length > 0 ? (
-                  <div className="space-y-4">
-                    {[
-                      { title: 'Personal & Identity Information', items: personalDetails, accent: 'border-emerald-200 bg-emerald-50/40', headerColor: 'text-emerald-900 bg-emerald-50 border-emerald-200' },
-                      { title: 'Contact & Address Details', items: addressDetails, accent: 'border-blue-200 bg-blue-50/30', headerColor: 'text-blue-900 bg-blue-50 border-blue-200' },
-                      { title: 'Service & Application Specifics', items: serviceDetails, accent: 'border-slate-200 bg-slate-50/60', headerColor: 'text-slate-800 bg-slate-100 border-slate-200' },
-                    ]
-                      .filter((group) => group.items.length > 0)
-                      .map((group) => (
-                        <div key={group.title} className={`rounded-xl border overflow-hidden ${group.accent}`}>
-                          <div className={`px-4 py-2.5 border-b flex items-center justify-between ${group.headerColor}`}>
-                            <span className="text-xs font-black uppercase tracking-wider">{group.title}</span>
-                            <span className="text-[11px] font-bold opacity-75">{group.items.length} Fields</span>
-                          </div>
-                          <div className="divide-y divide-slate-200/70 bg-white">
-                            {group.items.map(([key, rawVal]) => {
-                              const label = formatFieldLabel(key);
-                              const displayVal = formatFieldValue(rawVal);
-                              return (
-                                <div
-                                  key={key}
-                                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/80 transition-colors"
-                                >
-                                  <span className="text-xs font-bold text-slate-500 sm:w-2/5 shrink-0">
-                                    {label}
-                                  </span>
-                                  <div className="flex items-center justify-between gap-2 sm:w-3/5">
-                                    <span className="text-sm font-bold text-slate-900 break-words">
-                                      {displayVal}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopy(displayVal, `detail-${key}`)}
-                                      className="p-1.5 hover:bg-slate-200 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
-                                      title={`Copy ${label}`}
-                                    >
-                                      {copiedText === `detail-${key}` ? (
-                                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                      ) : (
-                                        <Copy className="w-3.5 h-3.5" />
-                                      )}
-                                    </button>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
+            {/* Family Members list table (only if user added members) */}
+            {ticket.membersList && ticket.membersList.length > 0 && (
+              <div className="space-y-2 pt-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                  Submitted Family Members ({ticket.membersList.length})
+                </span>
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
+                      <tr>
+                        <th className="p-3">Member Name</th>
+                        <th className="p-3">Relationship</th>
+                        <th className="p-3">Gender</th>
+                        <th className="p-3">Date of Birth</th>
+                        <th className="p-3">Aadhaar</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-medium">
+                      {ticket.membersList.map((m: any, idx: number) => (
+                        <tr key={idx} className="hover:bg-slate-50/70">
+                          <td className="p-3 font-bold text-slate-900">{m.name || '---'}</td>
+                          <td className="p-3 text-slate-600">{m.relation}</td>
+                          <td className="p-3 text-slate-600">{m.gender}</td>
+                          <td className="p-3 font-mono text-slate-600">{m.dateOfBirth || '---'}</td>
+                          <td className="p-3 font-mono text-slate-800">{m.aadhaarNumber || '---'}</td>
+                        </tr>
                       ))}
-                  </div>
-                ) : (
-                  type === 'applications' && (
-                    <div className="p-4 bg-slate-50 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">
-                      No additional form fields recorded.
-                    </div>
-                  )
-                )}
-
-                {ticket.remarks && (
-                  <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl">
-                    <span className="text-[10px] uppercase font-bold text-amber-800 block tracking-wider">Citizen / System Remarks</span>
-                    <p className="text-sm text-amber-950 font-medium mt-1 leading-relaxed">{ticket.remarks}</p>
-                  </div>
-                )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
-
           </div>
           )}
 
